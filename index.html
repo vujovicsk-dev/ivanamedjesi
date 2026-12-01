@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Foto studio – porudžbine</title>
+<meta name="description" content="Poručite fotografije, kalendare, magnete, priveske, foto knjige, foto na platnu i novogodišnje pakete.">
+<meta name="theme-color" content="#1E3B2C">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./assets/icons/favicon.png">
+<link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Foto studio">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&amp;family=Nunito+Sans:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#6B1C2A}a:hover{color:#4A121D}
+.gb-scroll::-webkit-scrollbar{width:0;height:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+input,textarea,button{font-family:'Nunito Sans',sans-serif}
+input:focus,textarea:focus{outline:2px solid #1E3B2C;outline-offset:1px}
+@keyframes xmTw{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1.2)}}
+.xm-tw{animation:xmTw 1.8s ease-in-out infinite}
+@keyframes xmSnow{0%{transform:translateY(-20px);opacity:0}10%{opacity:.9}100%{transform:translateY(640px);opacity:0}}
+.xm-snow{position:absolute;top:0;width:6px;height:6px;border-radius:50%;background:#FFFFFF;animation:xmSnow 7s linear infinite;pointer-events:none}
+@keyframes xmPulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.6)}70%{box-shadow:0 0 0 12px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+.xm-pulse{animation:xmPulse 1.6s ease-out infinite}
+@keyframes xmBlink{0%,100%{background:#FFFFFF;color:#6B1C2A}50%{background:#1E3B2C;color:#FFFFFF}}
+.xm-badge{animation:xmBlink 1.4s ease-in-out infinite}
+@keyframes xmSwing{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+.xm-swing{transform-origin:50% 100%;animation:xmSwing 2.4s ease-in-out infinite}
+@keyframes xmGlow{0%,100%{box-shadow:0 10px 26px rgba(107,28,42,.3)}50%{box-shadow:0 12px 44px rgba(107,28,42,.65)}}
+.xm-glow{animation:xmGlow 2.6s ease-in-out infinite}
+@keyframes xmFlake{0%{transform:translate(0,-30px);opacity:0}8%{opacity:1}50%{transform:translate(14px,330px)}92%{opacity:1}100%{transform:translate(-10px,700px);opacity:0}}
+.xm-flake{position:absolute;top:0;border-radius:50%;background:#FFFFFF;box-shadow:0 0 4px rgba(90,56,37,.55);animation:xmFlake 9s linear infinite}
+@media (prefers-reduced-motion: reduce){.xm-tw,.xm-snow,.xm-pulse,.xm-badge,.xm-swing,.xm-glow,.xm-flake{animation:none;display:none}}
+</style>
+<style>
+html,body{height:100%;background:#EFE6D9}
+#app{min-height:100%}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<template id="tpl">
+<div style="width: 100%; max-width: 520px; height: 100vh; height: 100dvh; margin: 0 auto; box-sizing: border-box; display: flex; flex-direction: column; background: #F8F3EC; color: #2B1D14; font-family: 'Nunito Sans', sans-serif; overflow: hidden; position: relative">
+
+  <!-- Gornja traka -->
+  <header style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 14px; background: #FFFFFF; border-bottom: 1px solid #E6DACB; flex-shrink: 0">
+    <div style="display: flex; align-items: center; gap: 10px; min-width: 0">
+      <sc-if value="{{ showBack }}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{ goBack }}" aria-label="Nazad" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid #E6DACB; background: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #2B1D14">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+        </button>
+      </sc-if>
+      <sc-if value="{{ showLogo }}" hint-placeholder-val="{{ true }}">
+        <img src="./assets/img/logo.png" alt="Logo studija" style="width: 46px; height: 46px; border-radius: 999px; object-fit: contain; display: block; flex-shrink: 0">
+      </sc-if>
+      <div style="min-width: 0">
+        <div style="font-family: 'Playfair Display', serif; font-weight: 700; font-size: 20px; line-height: 1.1; color: #2B1D14">{{ headerTitle }}</div>
+        <div style="font-size: 12px; color: #6E5A4B; margin-top: 2px">{{ headerSub }}</div>
+      </div>
+    </div>
+    <button onClick="{{ goCart }}" aria-label="Korpa" style="position: relative; width: 44px; height: 44px; border-radius: 12px; border: 1px solid #E6DACB; background: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #2B1D14; flex-shrink: 0">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path></svg>
+      <sc-if value="{{ hasCart }}" hint-placeholder-val="{{ false }}">
+        <span style="position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #6B1C2A; color: #FFFFFF; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center">{{ cartCount }}</span>
+      </sc-if>
+    </button>
+  </header>
+
+  <!-- Sadržaj -->
+  
+
+  <!-- Donja navigacija -->
+  <main class="gb-scroll" ref="{{ mainRef }}" style="flex: 1 1 auto; overflow-y: auto; min-height: 0">
+
+    <!-- POČETNA -->
+    <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+      <div style="padding: 20px; display: flex; flex-direction: column; gap: 22px">
+
+        <section style="position: relative; overflow: hidden; border-radius: 22px; background: #5A3825; color: #FFFFFF; padding: 24px 22px 22px">
+          <div style="position: absolute; right: -10px; bottom: -14px; opacity: 0.95; transform: rotate(-12deg)">
+            <svg width="92" height="108" viewBox="0 0 60 70" aria-hidden="true"><path d="M30 3a11 11 0 0 1 8.5 18L52 24a6 6 0 0 1 0 12l-10-1.5 4 23a6 6 0 0 1-11 3.5L30 49l-5 12a6 6 0 0 1-11-3.5l4-23L8 36a6 6 0 0 1 0-12l13.5-3A11 11 0 0 1 30 3z" fill="#C98A55"></path><circle cx="26" cy="12" r="1.6" fill="#FFFFFF"></circle><circle cx="34" cy="12" r="1.6" fill="#FFFFFF"></circle><path d="M25.5 17q4.5 3.5 9 0" stroke="#FFFFFF" stroke-width="1.6" fill="none" stroke-linecap="round"></path><circle cx="30" cy="29" r="2.2" fill="#6B1C2A"></circle><circle cx="30" cy="37" r="2.2" fill="#1E3B2C"></circle><path d="M9 29q1.5 2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path d="M45 29q1.5 2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path d="M16 57q1.5-2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path d="M38 57q1.5-2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path></svg>
+          </div>
+          <div style="font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #F1DFC9">Dobro došli</div>
+          <h1 style="margin: 8px 0 10px; font-family: 'Playfair Display', serif; font-size: 28px; line-height: 1.15; font-weight: 700; max-width: 250px"></h1><h1 data-pm-slice="1 1 []" style="font-family: Playfair Display, serif; width: 292px; text-align: left; padding-top: 0px; padding-right: 0px; padding-bottom: 0px; padding-left: 0px">Najlepše uspomene zaslužuju posebno mesto</h1>
+          <p style="margin: 0 0 18px; font-size: 14px; line-height: 1.5; color: #F1DFC9; max-width: 240px">Naručite fotografije i poklone direktno sa telefona.</p>
+          <button onClick="{{ goProducts }}" style="min-height: 44px; padding: 0 20px; border-radius: 999px; border: none; background: #FFFFFF; color: #5A3825; font-weight: 800; font-size: 14px; cursor: pointer">Pogledaj proizvode</button>
+        </section>
+
+        <section class="xm-glow" style="position: relative; overflow: hidden; border-radius: 26px; background: #6B1C2A; color: #FFFFFF; padding: 24px 22px 0; display: flex; flex-direction: column">
+          <span class="xm-snow" style="left: 8%; animation-delay: 0s"></span>
+          <span class="xm-snow" style="left: 22%; animation-delay: 2.4s; width: 4px; height: 4px"></span>
+          <span class="xm-snow" style="left: 38%; animation-delay: 4.8s"></span>
+          <span class="xm-snow" style="left: 52%; animation-delay: 1.2s; width: 5px; height: 5px"></span>
+          <span class="xm-snow" style="left: 66%; animation-delay: 3.6s; width: 4px; height: 4px"></span>
+          <span class="xm-snow" style="left: 80%; animation-delay: 5.8s"></span>
+          <span class="xm-snow" style="left: 92%; animation-delay: 0.8s; width: 4px; height: 4px"></span>
+          <svg class="xm-tw" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="position: absolute; right: 28px; top: 26px; animation-delay: 0s"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="#FFFFFF"></path></svg>
+          <svg class="xm-tw" width="10" height="10" viewBox="0 0 24 24" aria-hidden="true" style="position: absolute; right: 64px; top: 58px; animation-delay: 0.6s"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="#FFFFFF"></path></svg>
+          <svg class="xm-tw" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="position: absolute; right: 40px; top: 100px; animation-delay: 1.1s"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="#FFFFFF"></path></svg>
+          <svg class="xm-tw" width="9" height="9" viewBox="0 0 24 24" aria-hidden="true" style="position: absolute; left: 46%; top: 18px; animation-delay: 0.3s"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="#FFFFFF"></path></svg>
+          <svg class="xm-tw" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" style="position: absolute; left: 14px; top: 300px; animation-delay: 1.4s"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="#FFFFFF"></path></svg>
+
+          <div style="position: relative; display: flex; flex-direction: column; align-items: flex-start">
+            <span class="xm-badge" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase">
+              <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="currentColor"></path></svg>
+              Praznična ponuda
+            </span>
+            <h1 style="margin: 14px 0 10px; font-family: 'Playfair Display', serif; font-size: 36px; line-height: 1.05; font-weight: 700; max-width: 260px">Novogodišnji paketi</h1>
+            <p style="margin: 0 0 18px; font-size: 15px; line-height: 1.5; color: #F3CFD5; max-width: 270px; width: 260px; text-align: left">4 praznična paketa sa vašim fotografijama — savršen poklon za najmilije.</p>
+
+            <button class="xm-pulse" onClick="{{ goPackages }}" style="width: 100%; min-height: 54px; border-radius: 16px; border: none; background: #FFFFFF; color: #6B1C2A; font-weight: 800; font-size: 16px; cursor: pointer">Pogledaj pakete →</button>
+          </div>
+
+          <div style="position: relative; display: flex; justify-content: space-around; align-items: flex-end; margin-top: 18px; margin-bottom: -8px">
+            <svg class="xm-swing" width="58" height="68" viewBox="0 0 60 70" aria-hidden="true" style="animation-delay: 0s"><path d="M30 3a11 11 0 0 1 8.5 18L52 24a6 6 0 0 1 0 12l-10-1.5 4 23a6 6 0 0 1-11 3.5L30 49l-5 12a6 6 0 0 1-11-3.5l4-23L8 36a6 6 0 0 1 0-12l13.5-3A11 11 0 0 1 30 3z" fill="#B57542"></path><circle cx="26" cy="12" r="1.6" fill="#FFFFFF"></circle><circle cx="34" cy="12" r="1.6" fill="#FFFFFF"></circle><path d="M25.5 17q4.5 3.5 9 0" stroke="#FFFFFF" stroke-width="1.6" fill="none" stroke-linecap="round"></path><circle cx="30" cy="29" r="2.2" fill="#FFFFFF"></circle><circle cx="30" cy="37" r="2.2" fill="#1E3B2C"></circle><path d="M9 29q1.5 2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path d="M45 29q1.5 2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path d="M16 57q1.5-2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path d="M38 57q1.5-2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path></svg>
+            <svg class="xm-swing" width="82" height="96" viewBox="0 0 60 70" aria-hidden="true" style="animation-delay: 0.8s"><path d="M30 3a11 11 0 0 1 8.5 18L52 24a6 6 0 0 1 0 12l-10-1.5 4 23a6 6 0 0 1-11 3.5L30 49l-5 12a6 6 0 0 1-11-3.5l4-23L8 36a6 6 0 0 1 0-12l13.5-3A11 11 0 0 1 30 3z" fill="#C98A55"></path><circle cx="26" cy="12" r="1.6" fill="#FFFFFF"></circle><circle cx="34" cy="12" r="1.6" fill="#FFFFFF"></circle><path d="M25.5 17q4.5 3.5 9 0" stroke="#FFFFFF" stroke-width="1.6" fill="none" stroke-linecap="round"></path><circle cx="30" cy="29" r="2.2" fill="#1E3B2C"></circle><circle cx="30" cy="37" r="2.2" fill="#FFFFFF"></circle><path d="M9 29q1.5 2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path d="M45 29q1.5 2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path d="M16 57q1.5-2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path d="M38 57q1.5-2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path></svg>
+            <svg class="xm-swing" width="58" height="68" viewBox="0 0 60 70" aria-hidden="true" style="animation-delay: 1.6s"><path d="M30 3a11 11 0 0 1 8.5 18L52 24a6 6 0 0 1 0 12l-10-1.5 4 23a6 6 0 0 1-11 3.5L30 49l-5 12a6 6 0 0 1-11-3.5l4-23L8 36a6 6 0 0 1 0-12l13.5-3A11 11 0 0 1 30 3z" fill="#B57542"></path><circle cx="26" cy="12" r="1.6" fill="#FFFFFF"></circle><circle cx="34" cy="12" r="1.6" fill="#FFFFFF"></circle><path d="M25.5 17q4.5 3.5 9 0" stroke="#FFFFFF" stroke-width="1.6" fill="none" stroke-linecap="round"></path><circle cx="30" cy="29" r="2.2" fill="#FFFFFF"></circle><circle cx="30" cy="37" r="2.2" fill="#1E3B2C"></circle><path d="M9 29q1.5 2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path d="M45 29q1.5 2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path d="M16 57q1.5-2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path d="M38 57q1.5-2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path></svg>
+          </div>
+        </section>
+      </div>
+    </sc-if>
+
+    <!-- LISTA PROIZVODA -->
+    <sc-if value="{{ isProducts }}" hint-placeholder-val="{{ false }}">
+      <div style="padding: 20px; display: flex; flex-direction: column; gap: 12px">
+        <sc-for list="{{ products }}" as="p" hint-placeholder-count="6">
+          <button onClick="{{ p.open }}" style="text-align: left; border: 1px solid #E6DACB; background: #FFFFFF; border-radius: 18px; padding: 14px; display: flex; align-items: center; gap: 14px; cursor: pointer; color: #2B1D14; min-height: 76px">
+            <span style="flex-shrink: 0; width: 52px; height: 52px; border-radius: 14px; background: {{ p.bg }}; display: flex; align-items: center; justify-content: center; color: #FFFFFF">
+              <sc-if value="{{ p.isPhoto }}" hint-placeholder-val="{{ true }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="8.5" cy="10" r="1.5"></circle><path d="M21 16l-5-5-8 8"></path></svg></sc-if>
+              <sc-if value="{{ p.isCal }}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></sc-if>
+              <sc-if value="{{ p.isMag }}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v8a6 6 0 0 0 12 0V4"></path><path d="M6 8h4M14 8h4M10 4v8a2 2 0 0 0 4 0V4"></path></svg></sc-if>
+              <sc-if value="{{ p.isKey }}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="3.5"></circle><path d="M9.5 9.5L12 12"></path><rect x="12" y="12" width="9" height="9" rx="2"></rect></svg></sc-if>
+              <sc-if value="{{ p.isBook }}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"></path><path d="M4 20a2 2 0 0 0 2 2h13v-4"></path></svg></sc-if>
+              <sc-if value="{{ p.isCanvas }}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="13" rx="1"></rect><path d="M7 13l3-3 3 3 2-2 2 2M8 21l4-5 4 5"></path></svg></sc-if>
+            </span>
+            <span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+              <span style="font-weight: 800; font-size: 16px">{{ p.name }}</span>
+              <span style="font-size: 13px; line-height: 1.4; color: #6E5A4B">{{ p.desc }}</span>
+            </span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E5A4B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <!-- DETALJ PROIZVODA / PORUDŽBINA -->
+    <sc-if value="{{ isProduct }}" hint-placeholder-val="{{ false }}">
+      <div style="padding: 20px; display: flex; flex-direction: column; gap: 18px">
+        <div style="border-radius: 22px; background: {{ cur.bg }}; color: #FFFFFF; padding: 22px; position: relative; overflow: hidden">
+          <div style="font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85">Porudžbina</div>
+          <h1 style="margin: 6px 0 6px; font-family: 'Playfair Display', serif; font-size: 26px">{{ cur.name }}</h1>
+          <p style="margin: 0; font-size: 14px; line-height: 1.5; opacity: 0.9; max-width: 260px">{{ cur.desc }}</p>
+          <div style="margin-top: 14px; font-weight: 800; font-size: 15px">{{ priceText }}</div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-weight: 800; font-size: 14px">Vaše fotografije</span>
+          <label style="display: flex; align-items: center; gap: 12px; border: 1.5px dashed #B9A48F; border-radius: 16px; padding: 16px; background: #FFFFFF; cursor: pointer; position: relative">
+            <span style="flex-shrink: 0; width: 44px; height: 44px; border-radius: 12px; background: #F1E7DA; color: #5A3825; display: flex; align-items: center; justify-content: center">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"></path><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path></svg>
+            </span>
+            <span style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-weight: 800; font-size: 14px; color: #2B1D14">Izaberi sa telefona</span>
+              <span style="font-size: 12px; color: #6E5A4B">{{ filesText }}</span>
+            </span>
+            <input class="sr" type="file" accept="image/*" multiple="multiple" onChange="{{ onFiles }}">
+          </label>
+        </div>
+
+        <sc-if value="{{ hasO1 }}" hint-placeholder-val="{{ true }}">
+        <fieldset style="border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+          <legend style="font-weight: 800; font-size: 14px; margin-bottom: 10px; padding: 0">{{ cur.o1Label }}</legend>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <sc-for list="{{ o1s }}" as="o" hint-placeholder-count="4">
+              <button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid {{ o.border }}; background: {{ o.bg }}; color: {{ o.fg }}; font-weight: 700; font-size: 14px; cursor: pointer">{{ o.t }}</button>
+            </sc-for>
+          </div>
+        </fieldset>
+        </sc-if>
+
+        <sc-if value="{{ hasO2 }}" hint-placeholder-val="{{ true }}">
+        <fieldset style="border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+          <legend style="font-weight: 800; font-size: 14px; margin-bottom: 10px; padding: 0">{{ cur.o2Label }}</legend>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <sc-for list="{{ o2s }}" as="o" hint-placeholder-count="3">
+              <button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid {{ o.border }}; background: {{ o.bg }}; color: {{ o.fg }}; font-weight: 700; font-size: 14px; cursor: pointer">{{ o.t }}</button>
+            </sc-for>
+          </div>
+        </fieldset>
+        </sc-if>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #FFFFFF; border: 1px solid #E6DACB; border-radius: 16px; padding: 10px 12px 10px 16px">
+          <span style="font-weight: 800; font-size: 14px">Količina</span>
+          <div style="display: flex; align-items: center; gap: 6px">
+            <button onClick="{{ dec }}" aria-label="Smanji količinu" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid #E6DACB; background: #F8F3EC; font-size: 20px; font-weight: 700; color: #2B1D14; cursor: pointer">−</button>
+            <span style="min-width: 32px; text-align: center; font-weight: 800; font-size: 16px">{{ qty }}</span>
+            <button onClick="{{ inc }}" aria-label="Povećaj količinu" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid #E6DACB; background: #F8F3EC; font-size: 20px; font-weight: 700; color: #2B1D14; cursor: pointer">+</button>
+          </div>
+        </div>
+
+        <button onClick="{{ addProduct }}" style="min-height: 52px; border-radius: 16px; border: none; background: #1E3B2C; color: #FFFFFF; font-weight: 800; font-size: 16px; cursor: pointer">Dodaj u korpu</button>
+      </div>
+    </sc-if>
+
+    <!-- NOVOGODIŠNJI PAKETI -->
+    <sc-if value="{{ isPackages }}" hint-placeholder-val="{{ false }}">
+      <div style="padding: 20px; display: flex; flex-direction: column; gap: 16px">
+        <div style="position: relative; overflow: hidden; border-radius: 22px; background: #1E3B2C; color: #FFFFFF; padding: 22px 22px 20px">
+          <div style="position: absolute; right: 8px; top: 10px; display: flex; gap: 2px; opacity: 0.95">
+            <svg width="38" height="44" viewBox="0 0 60 70" aria-hidden="true" style="transform: rotate(-14deg)"><path d="M30 3a11 11 0 0 1 8.5 18L52 24a6 6 0 0 1 0 12l-10-1.5 4 23a6 6 0 0 1-11 3.5L30 49l-5 12a6 6 0 0 1-11-3.5l4-23L8 36a6 6 0 0 1 0-12l13.5-3A11 11 0 0 1 30 3z" fill="#C98A55"></path><circle cx="26" cy="12" r="1.6" fill="#FFFFFF"></circle><circle cx="34" cy="12" r="1.6" fill="#FFFFFF"></circle><path d="M25.5 17q4.5 3.5 9 0" stroke="#FFFFFF" stroke-width="1.6" fill="none" stroke-linecap="round"></path><circle cx="30" cy="29" r="2.2" fill="#6B1C2A"></circle><circle cx="30" cy="37" r="2.2" fill="#FFFFFF"></circle></svg>
+            <svg width="50" height="58" viewBox="0 0 60 70" aria-hidden="true" style="transform: rotate(10deg)"><path d="M30 3a11 11 0 0 1 8.5 18L52 24a6 6 0 0 1 0 12l-10-1.5 4 23a6 6 0 0 1-11 3.5L30 49l-5 12a6 6 0 0 1-11-3.5l4-23L8 36a6 6 0 0 1 0-12l13.5-3A11 11 0 0 1 30 3z" fill="#B57542"></path><circle cx="26" cy="12" r="1.6" fill="#FFFFFF"></circle><circle cx="34" cy="12" r="1.6" fill="#FFFFFF"></circle><path d="M25.5 17q4.5 3.5 9 0" stroke="#FFFFFF" stroke-width="1.6" fill="none" stroke-linecap="round"></path><circle cx="30" cy="29" r="2.2" fill="#6B1C2A"></circle><circle cx="30" cy="37" r="2.2" fill="#FFFFFF"></circle><path d="M9 29q1.5 2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path d="M45 29q1.5 2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path></svg>
+          </div>
+          <div style="font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #CFE0D3">Nova godina 2027</div>
+          <h1 style="margin: 8px 0 8px; font-family: 'Playfair Display', serif; font-size: 26px; line-height: 1.15; max-width: 220px">Praznični paketi</h1>
+          <div style="margin: 0; font-size: 14px; line-height: 1.5; color: #CFE0D3; max-width: 250px"><p data-pm-slice="1 1 []">Pretvorite svoje najlepše uspomene u posebne poklone koji će trajati i nakon praznika.</p></div>
+        </div>
+
+        <div ref="{{ pkgStartRef }}" style="height: 0"></div>
+        <sc-for list="{{ packages }}" as="k" hint-placeholder-count="4">
+          <article style="background: {{ k.bg }}; color: #FFFFFF; border: 1px solid {{ k.bg }}; border-radius: 20px; overflow: hidden; box-shadow: 0 12px 28px rgba(43,29,20,0.22)">
+            <div style="position: relative; height: 230px; background: {{ k.ph }}">
+              <sc-if value="{{ k.hasImg }}" hint-placeholder-val="{{ false }}">
+                <img src="{{ k.img }}" alt="{{ k.name }}" style="display: block; width: 100%; height: 230px; object-fit: cover">
+              </sc-if>
+              <sc-if value="{{ k.noImg }}" hint-placeholder-val="{{ true }}">
+                <div style="height: 230px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: {{ k.bg }}">
+                  <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="8.5" cy="10" r="1.5"></circle><path d="M21 16l-5-5-8 8"></path></svg>
+                  <span style="font-size: 12px; font-weight: 800">Ovde ide fotografija paketa</span>
+                </div>
+              </sc-if>
+              <span style="position: absolute; left: 12px; top: 12px; background: {{ k.bg }}; color: #FFFFFF; border-radius: 999px; padding: 7px 13px; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase">Paket {{ k.no }}</span>
+              <span style="position: absolute; right: 12px; bottom: 12px; background: #FFFFFF; color: #6B1C2A; border-radius: 999px; padding: 8px 14px; font-size: 16px; font-weight: 800; box-shadow: 0 4px 14px rgba(43,29,20,0.18)">{{ k.priceText }}</span>
+            </div>
+            <div style="padding: 18px 18px 20px; display: flex; flex-direction: column; gap: 14px">
+              <h2 style="margin: 0; display: flex; align-items: center; gap: 10px; font-family: 'Playfair Display', serif; font-style: italic; font-size: 28px; line-height: 1.15; color: #FFFFFF">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="#E2B98F"></path></svg>
+                <span>{{ k.name }}</span>
+              </h2>
+              <div style="display: flex; flex-direction: column; gap: 8px">
+                <span style="font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #E2B98F">Paket sadrži</span>
+                <ul style="margin: 0; padding: 4px 14px; list-style: none; display: flex; flex-direction: column; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); border-radius: 16px">
+                  <sc-for list="{{ k.items }}" as="c" hint-placeholder-count="3">
+                    <li style="display: flex; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,0.12); font-size: 16px; font-weight: 700; line-height: 1.35; color: #FFFFFF">
+                      <span style="flex-shrink: 0; width: 26px; height: 26px; border-radius: 999px; background: #E2B98F; color: #2B1D14; display: flex; align-items: center; justify-content: center">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+                      </span>
+                      <span style="display: flex; flex-direction: column">
+                        <span>{{ c.t }}</span>
+                        <sc-if value="{{ c.hasSub }}" hint-placeholder-val="{{ false }}">
+                          <span style="margin-top: 2px; font-size: 13px; font-weight: 600; color: #F1E4D6">{{ c.sub }}</span>
+                        </sc-if>
+                      </span>
+                    </li>
+                  </sc-for>
+                </ul>
+              </div>
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 2px">
+                <div style="display: flex; flex-direction: column">
+                  <span style="font-size: 12px; font-weight: 700; color: #F1E4D6">Cena paketa</span>
+                  <span style="font-family: 'Playfair Display', serif; font-weight: 700; font-size: 29px; line-height: 1.1; color: #FFFFFF">{{ k.priceText }}</span>
+                </div>
+                <button onClick="{{ k.order }}" style="min-height: 50px; padding: 0 20px; border-radius: 999px; border: none; background: #FFFFFF; color: {{ k.bg }}; font-weight: 800; font-size: 15px; cursor: pointer; flex-shrink: 0">Naruči paket</button>
+              </div>
+            </div>
+          </article>
+        </sc-for>
+
+        <div style="display: flex; align-items: center; gap: 12px; margin-top: 8px">
+          <span style="flex: 1 1 auto; height: 1px; background: #D9C7B3"></span>
+          <span style="font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #5A3825">Dodatna ponuda</span>
+          <span style="flex: 1 1 auto; height: 1px; background: #D9C7B3"></span>
+        </div>
+
+        <article style="position: relative; background: #1E3B2C; color: #FFFFFF; border-radius: 24px; overflow: hidden; border: 3px solid #C98A55; box-shadow: 0 14px 34px rgba(30,59,44,0.35)">
+          <div style="position: relative; height: 230px; background: #2C4F3B">
+            <img src="./assets/img/digitalna-bajka.jpg" alt="Galerija fotografija na računaru" style="display: block; width: 100%; height: 230px; object-fit: cover">
+            <span class="xm-badge" style="position: absolute; left: 12px; top: 12px; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 7px 13px; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase">
+              <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="currentColor"></path></svg>
+              Posebna ponuda
+            </span>
+          </div>
+          <div style="padding: 20px 20px 22px; display: flex; flex-direction: column; gap: 14px">
+            <div>
+              <h2 style="margin: 0; display: flex; align-items: center; gap: 10px; font-family: 'Playfair Display', serif; font-style: italic; font-size: 29px; line-height: 1.15">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink: 0"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="#C98A55"></path></svg>
+                <span>Digitalna bajka</span>
+              </h2>
+              <div style="margin-top: 6px; font-size: 13px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #E2B98F">Sve fotografije digitalno</div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <span style="font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #CFE0D3">Dobijate</span>
+              <ul style="margin: 0; padding: 4px 14px; list-style: none; display: flex; flex-direction: column; background: #2C4F3B; border-radius: 16px">
+                <li style="display: flex; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid #3D6450; font-size: 16px; font-weight: 700; line-height: 1.35">
+                  <span style="flex-shrink: 0; width: 26px; height: 26px; border-radius: 999px; background: #C98A55; color: #2B1D14; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>
+                  <span>Sve fotografije sa novogodišnjeg fotografisanja</span>
+                </li>
+                <li style="display: flex; gap: 12px; align-items: center; padding: 11px 0; font-size: 16px; font-weight: 700; line-height: 1.35">
+                  <span style="flex-shrink: 0; width: 26px; height: 26px; border-radius: 999px; background: #C98A55; color: #2B1D14; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>
+                  <span>Puna rezolucija</span>
+                </li>
+              </ul>
+            </div>
+            <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+              <span style="font-size: 13px; font-weight: 700; color: #CFE0D3">Cena</span>
+              <span style="font-family: 'Playfair Display', serif; font-weight: 700; font-size: 34px; line-height: 1">2.000 RSD</span>
+            </div>
+            <button class="xm-pulse" onClick="{{ goDigital }}" style="width: 100%; min-height: 56px; border-radius: 16px; border: none; background: #FFFFFF; color: #1E3B2C; font-weight: 800; font-size: 17px; cursor: pointer">Poruči</button>
+          </div>
+        </article>
+      </div>
+    </sc-if>
+
+    <!-- PAKET: FOTOGRAFIJE PO STAVKAMA -->
+    <sc-if value="{{ isPkg }}" hint-placeholder-val="{{ false }}">
+      <div style="padding: 20px; display: flex; flex-direction: column; gap: 16px">
+        <section style="background: {{ cp.bg }}; color: #FFFFFF; border-radius: 22px; overflow: hidden">
+          <div style="position: relative; height: 170px; background: {{ cp.ph }}">
+            <sc-if value="{{ cp.hasImg }}" hint-placeholder-val="{{ false }}">
+              <img src="{{ cp.img }}" alt="{{ cp.name }}" style="display: block; width: 100%; height: 170px; object-fit: cover">
+            </sc-if>
+            <sc-if value="{{ cp.noImg }}" hint-placeholder-val="{{ true }}">
+              <div style="height: 170px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: {{ cp.bg }}">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="8.5" cy="10" r="1.5"></circle><path d="M21 16l-5-5-8 8"></path></svg>
+                <span style="font-size: 12px; font-weight: 800">Ovde ide fotografija paketa</span>
+              </div>
+            </sc-if>
+            <span style="position: absolute; right: 12px; bottom: 12px; background: #FFFFFF; color: #6B1C2A; border-radius: 999px; padding: 8px 14px; font-size: 16px; font-weight: 800; box-shadow: 0 4px 14px rgba(43,29,20,0.18)">{{ cp.priceText }}</span>
+          </div>
+          <div style="padding: 16px 18px 18px">
+            <div style="font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #E2B98F">Paket {{ cp.no }}</div>
+            <h1 style="margin: 4px 0 6px; font-family: 'Playfair Display', serif; font-style: italic; font-size: 27px; line-height: 1.15">{{ cp.name }}</h1>
+            <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #F1E4D6">{{ cp.itemsText }}</p>
+          </div>
+        </section>
+
+        <div>
+          <h2 style="margin: 0 0 4px; font-family: 'Playfair Display', serif; font-size: 22px">Dodajte fotografije</h2>
+          <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #6E5A4B">Za svaku stavku paketa izaberite fotografije posebno, da bismo znali šta ide gde.</p>
+        </div>
+
+        <sc-for list="{{ slots }}" as="sl" hint-placeholder-count="2">
+          <section style="background: #FFFFFF; border: 1px solid #E6DACB; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+            <div style="display: flex; gap: 12px; align-items: flex-start">
+              <span style="flex-shrink: 0; width: 32px; height: 32px; border-radius: 999px; background: {{ sl.bg }}; color: #FFFFFF; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center">{{ sl.no }}</span>
+              <div style="min-width: 0">
+                <div style="font-weight: 800; font-size: 17px; line-height: 1.3; color: #2B1D14">{{ sl.label }}</div>
+                <div style="margin-top: 2px; font-size: 13px; line-height: 1.45; color: #6E5A4B">{{ sl.hint }}</div>
+              </div>
+            </div>
+            <sc-if value="{{ sl.hasChoice }}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                <sc-for list="{{ sl.choices }}" as="o" hint-placeholder-count="2">
+                  <button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid {{ o.border }}; background: {{ o.bg }}; color: {{ o.fg }}; font-weight: 700; font-size: 14px; cursor: pointer">{{ o.t }}</button>
+                </sc-for>
+              </div>
+            </sc-if>
+            <label style="display: flex; align-items: center; gap: 12px; border: 1.5px dashed #B9A48F; border-radius: 14px; padding: 12px 14px; background: #F8F3EC; cursor: pointer; position: relative">
+              <span style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 12px; background: #F1E7DA; color: #5A3825; display: flex; align-items: center; justify-content: center">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"></path><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path></svg>
+              </span>
+              <span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <span style="font-weight: 800; font-size: 14px; color: #2B1D14">Izaberi fotografije</span>
+                <span style="font-size: 12px; font-weight: 700; color: {{ sl.statusColor }}">{{ sl.status }}</span>
+              </span>
+              <sc-if value="{{ sl.ok }}" hint-placeholder-val="{{ false }}">
+                <span style="flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; background: #1E3B2C; color: #FFFFFF; border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 800">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+                  Spremno
+                </span>
+              </sc-if>
+              <input class="sr" type="file" accept="image/*" multiple="multiple" onChange="{{ sl.onFiles }}">
+            </label>
+          </section>
+        </sc-for>
+
+        <sc-if value="{{ pkgNotOk }}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 0; font-size: 13px; line-height: 1.5; font-weight: 700; color: #6B1C2A">Još niste izabrali sve fotografije — proverite stavke iznad.</p>
+        </sc-if>
+
+        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 2px 0">
+          <span style="font-size: 13px; font-weight: 700; color: #6E5A4B">Cena paketa</span>
+          <span style="font-family: 'Playfair Display', serif; font-weight: 700; font-size: 29px; color: #6B1C2A">{{ cp.priceText }}</span>
+        </div>
+        <button onClick="{{ addPkg }}" style="min-height: 54px; border-radius: 16px; border: none; background: #6B1C2A; color: #FFFFFF; font-weight: 800; font-size: 16px; cursor: pointer">Dodaj paket u korpu</button>
+      </div>
+    </sc-if>
+
+    <!-- PORUDŽBINA DIGITALNIH FOTOGRAFIJA -->
+    <sc-if value="{{ isDigital }}" hint-placeholder-val="{{ false }}">
+      <div style="padding: 20px; display: flex; flex-direction: column; gap: 16px">
+        <section style="background: #1E3B2C; color: #FFFFFF; border-radius: 22px; padding: 20px; border: 2px solid #C98A55">
+          <div style="font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #CFE0D3">Vaša porudžbina</div>
+          <h1 style="margin: 6px 0 6px; font-family: 'Playfair Display', serif; font-style: italic; font-size: 26px; line-height: 1.2">Digitalna bajka</h1>
+          <p style="margin: 0 0 14px; font-size: 14px; line-height: 1.5; color: #CFE0D3">Sve fotografije sa novogodišnjeg fotografisanja · puna rezolucija</p>
+          <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid #3D6450">
+            <span style="font-size: 13px; font-weight: 700; color: #CFE0D3">Za plaćanje</span>
+            <span style="font-family: 'Playfair Display', serif; font-weight: 700; font-size: 28px">2.000 RSD</span>
+          </div>
+        </section>
+
+        <form style="background: #FFFFFF; border: 1px solid #E6DACB; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+          <h2 style="margin: 0; font-family: 'Playfair Display', serif; font-size: 20px">Vaši podaci</h2>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700">Ime i prezime
+            <input type="text" value="{{ name }}" onChange="{{ setName }}" autocomplete="name" style="min-height: 46px; border-radius: 12px; border: 1px solid #CDBBA6; padding: 0 14px; font-size: 15px; background: #FFFFFF; color: #2B1D14">
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700">Telefon
+            <input type="tel" value="{{ phone }}" onChange="{{ setPhone }}" autocomplete="tel" style="min-height: 46px; border-radius: 12px; border: 1px solid #CDBBA6; padding: 0 14px; font-size: 15px; background: #FFFFFF; color: #2B1D14">
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700">E-mail adresa
+            <input type="email" value="{{ email }}" onChange="{{ setEmail }}" autocomplete="email" style="min-height: 46px; border-radius: 12px; border: 1px solid #CDBBA6; padding: 0 14px; font-size: 15px; background: #FFFFFF; color: #2B1D14">
+          </label>
+          <sc-if value="{{ digErr }}" hint-placeholder-val="{{ false }}">
+            <p role="alert" style="margin: 0; font-size: 13px; font-weight: 700; color: #6B1C2A">Unesite ime, broj telefona i e-mail adresu.</p>
+          </sc-if>
+          <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #6E5A4B">Javićemo vam se sa potvrdom porudžbine.</p>
+          <button type="button" onClick="{{ sendDigital }}" style="min-height: 54px; border-radius: 16px; border: none; background: #6B1C2A; color: #FFFFFF; font-weight: 800; font-size: 16px; cursor: pointer">Pošalji porudžbinu</button>
+        </form>
+      </div>
+    </sc-if>
+
+    <!-- KORPA -->
+    <sc-if value="{{ isCart }}" hint-placeholder-val="{{ false }}">
+      <div style="padding: 20px; display: flex; flex-direction: column; gap: 16px">
+
+        <sc-if value="{{ cartEmpty }}" hint-placeholder-val="{{ false }}">
+          <div style="text-align: center; padding: 48px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px">
+            <svg width="72" height="84" viewBox="0 0 60 70" aria-hidden="true"><path d="M30 3a11 11 0 0 1 8.5 18L52 24a6 6 0 0 1 0 12l-10-1.5 4 23a6 6 0 0 1-11 3.5L30 49l-5 12a6 6 0 0 1-11-3.5l4-23L8 36a6 6 0 0 1 0-12l13.5-3A11 11 0 0 1 30 3z" fill="#B57542"></path><circle cx="26" cy="12" r="1.6" fill="#FFFFFF"></circle><circle cx="34" cy="12" r="1.6" fill="#FFFFFF"></circle><path d="M25.5 18q4.5-2.5 9 0" stroke="#FFFFFF" stroke-width="1.6" fill="none" stroke-linecap="round"></path><circle cx="30" cy="29" r="2.2" fill="#6B1C2A"></circle><circle cx="30" cy="37" r="2.2" fill="#1E3B2C"></circle><path d="M9 29q1.5 2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path d="M45 29q1.5 2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path></svg>
+            <h2 style="margin: 0; font-family: 'Playfair Display', serif; font-size: 22px">Korpa je prazna</h2>
+            <p style="margin: 0; font-size: 14px; color: #6E5A4B; line-height: 1.5">Izaberite proizvod ili novogodišnji paket.</p>
+            <button onClick="{{ goProducts }}" style="margin-top: 6px; min-height: 44px; padding: 0 20px; border-radius: 999px; border: none; background: #1E3B2C; color: #FFFFFF; font-weight: 800; font-size: 14px; cursor: pointer">Pogledaj proizvode</button>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ hasCart }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <sc-for list="{{ cartItems }}" as="it" hint-placeholder-count="2">
+              <div style="background: #FFFFFF; border: 1px solid #E6DACB; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+                <div style="display: flex; justify-content: space-between; gap: 10px; align-items: flex-start">
+                  <div style="min-width: 0">
+                    <div style="font-weight: 800; font-size: 15px">{{ it.title }}</div>
+                    <div style="font-size: 12px; line-height: 1.45; color: #6E5A4B; margin-top: 3px">{{ it.details }}</div>
+                  </div>
+                  <button onClick="{{ it.remove }}" aria-label="Ukloni iz korpe" style="flex-shrink: 0; width: 44px; height: 44px; margin: -8px -8px 0 0; border: none; background: transparent; color: #6B1C2A; cursor: pointer; display: flex; align-items: center; justify-content: center">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg>
+                  </button>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px">
+                  <button onClick="{{ it.dec }}" aria-label="Smanji" style="width: 44px; height: 36px; border-radius: 10px; border: 1px solid #E6DACB; background: #F8F3EC; font-size: 18px; font-weight: 700; color: #2B1D14; cursor: pointer">−</button>
+                  <span style="min-width: 28px; text-align: center; font-weight: 800">{{ it.qty }}</span>
+                  <button onClick="{{ it.inc }}" aria-label="Povećaj" style="width: 44px; height: 36px; border-radius: 10px; border: 1px solid #E6DACB; background: #F8F3EC; font-size: 18px; font-weight: 700; color: #2B1D14; cursor: pointer">+</button>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+
+          <form style="background: #FFFFFF; border: 1px solid #E6DACB; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+            <h2 style="margin: 0; font-family: 'Playfair Display', serif; font-size: 20px">Vaši podaci</h2>
+            <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700">Ime i prezime
+              <input type="text" value="{{ name }}" onChange="{{ setName }}" autocomplete="name" style="min-height: 46px; border-radius: 12px; border: 1px solid #CDBBA6; padding: 0 14px; font-size: 15px; background: #FFFFFF; color: #2B1D14">
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700">Telefon
+              <input type="tel" value="{{ phone }}" onChange="{{ setPhone }}" autocomplete="tel" style="min-height: 46px; border-radius: 12px; border: 1px solid #CDBBA6; padding: 0 14px; font-size: 15px; background: #FFFFFF; color: #2B1D14">
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700">Napomena (opciono)
+              <textarea rows="3" value="{{ note }}" onChange="{{ setNote }}" style="border-radius: 12px; border: 1px solid #CDBBA6; padding: 12px 14px; font-size: 15px; resize: none; background: #FFFFFF; color: #2B1D14"></textarea>
+            </label>
+            <sc-if value="{{ err }}" hint-placeholder-val="{{ false }}">
+              <p role="alert" style="margin: 0; font-size: 13px; font-weight: 700; color: #6B1C2A">Unesite ime i broj telefona da bismo vas kontaktirali.</p>
+            </sc-if>
+            <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #6E5A4B">Konačnu cenu i rok izrade potvrđujemo porukom ili pozivom.</p>
+            <button type="button" onClick="{{ send }}" style="min-height: 52px; border-radius: 16px; border: none; background: #6B1C2A; color: #FFFFFF; font-weight: 800; font-size: 16px; cursor: pointer">Pošalji porudžbinu</button>
+          </form>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <!-- POTVRDA -->
+    <sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+      <div style="padding: 40px 24px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
+        <div style="display: flex; align-items: flex-end">
+          <svg width="56" height="66" viewBox="0 0 60 70" aria-hidden="true" style="transform: rotate(-10deg)"><path d="M30 3a11 11 0 0 1 8.5 18L52 24a6 6 0 0 1 0 12l-10-1.5 4 23a6 6 0 0 1-11 3.5L30 49l-5 12a6 6 0 0 1-11-3.5l4-23L8 36a6 6 0 0 1 0-12l13.5-3A11 11 0 0 1 30 3z" fill="#B57542"></path><circle cx="26" cy="12" r="1.6" fill="#FFFFFF"></circle><circle cx="34" cy="12" r="1.6" fill="#FFFFFF"></circle><path d="M25.5 17q4.5 3.5 9 0" stroke="#FFFFFF" stroke-width="1.6" fill="none" stroke-linecap="round"></path><circle cx="30" cy="29" r="2.2" fill="#6B1C2A"></circle><circle cx="30" cy="37" r="2.2" fill="#1E3B2C"></circle></svg>
+          <div style="width: 72px; height: 72px; border-radius: 999px; background: #1E3B2C; color: #FFFFFF; display: flex; align-items: center; justify-content: center; margin: 0 4px">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+          </div>
+          <svg width="56" height="66" viewBox="0 0 60 70" aria-hidden="true" style="transform: rotate(10deg)"><path d="M30 3a11 11 0 0 1 8.5 18L52 24a6 6 0 0 1 0 12l-10-1.5 4 23a6 6 0 0 1-11 3.5L30 49l-5 12a6 6 0 0 1-11-3.5l4-23L8 36a6 6 0 0 1 0-12l13.5-3A11 11 0 0 1 30 3z" fill="#C98A55"></path><circle cx="26" cy="12" r="1.6" fill="#FFFFFF"></circle><circle cx="34" cy="12" r="1.6" fill="#FFFFFF"></circle><path d="M25.5 17q4.5 3.5 9 0" stroke="#FFFFFF" stroke-width="1.6" fill="none" stroke-linecap="round"></path><circle cx="30" cy="29" r="2.2" fill="#1E3B2C"></circle><circle cx="30" cy="37" r="2.2" fill="#6B1C2A"></circle></svg>
+        </div>
+        <h1 style="margin: 8px 0 0; font-family: 'Playfair Display', serif; font-size: 26px">Hvala na porudžbini!</h1>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #6E5A4B; max-width: 290px">Porudžbina <strong style="color: #2B1D14">#{{ orderNo }}</strong> je poslata. Javićemo vam se uskoro sa potvrdom i cenom.</p>
+        <button onClick="{{ goHome }}" style="margin-top: 10px; min-height: 48px; padding: 0 24px; border-radius: 999px; border: none; background: #5A3825; color: #FFFFFF; font-weight: 800; font-size: 15px; cursor: pointer">Nazad na početnu</button>
+      </div>
+    </sc-if>
+
+    <!-- Footer -->
+    <footer style="margin: 12px 0 0; border-radius: 0; background: #2B1D14; color: #FFFFFF; padding: 26px 20px 22px; position: relative; overflow: hidden">
+      <svg width="46" height="54" viewBox="0 0 60 70" aria-hidden="true" style="position: absolute; right: 16px; top: 16px; transform: rotate(12deg)"><path d="M30 3a11 11 0 0 1 8.5 18L52 24a6 6 0 0 1 0 12l-10-1.5 4 23a6 6 0 0 1-11 3.5L30 49l-5 12a6 6 0 0 1-11-3.5l4-23L8 36a6 6 0 0 1 0-12l13.5-3A11 11 0 0 1 30 3z" fill="#C98A55"></path><circle cx="26" cy="12" r="1.6" fill="#FFFFFF"></circle><circle cx="34" cy="12" r="1.6" fill="#FFFFFF"></circle><path d="M25.5 17q4.5 3.5 9 0" stroke="#FFFFFF" stroke-width="1.6" fill="none" stroke-linecap="round"></path><circle cx="30" cy="29" r="2.2" fill="#6B1C2A"></circle><circle cx="30" cy="37" r="2.2" fill="#1E3B2C"></circle><path d="M9 29q1.5 2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path><path d="M45 29q1.5 2 3 0t3 0" stroke="#FFFFFF" stroke-width="1.4" fill="none" stroke-linecap="round"></path></svg>
+      <div style="font-family: 'Playfair Display', serif; font-size: 23px; font-weight: 700; line-height: 1.1">Kontakt</div>
+
+      <div style="margin-top: 18px; border-radius: 16px; background: #3A2A1F; display: flex; flex-direction: column">
+        <a href="tel:+381603736182" style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 14px; color: #FFFFFF; text-decoration: none; border-bottom: 1px solid #4D3A2C">
+          <span style="flex-shrink: 0; width: 36px; height: 36px; border-radius: 999px; background: #1E3B2C; display: flex; align-items: center; justify-content: center">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"></path></svg>
+          </span>
+          <span style="flex: 1 1 auto; font-weight: 800; font-size: 15px">+381 60 373 6182</span>
+          <span style="font-size: 12px; font-weight: 800; color: #D9C7B3">Pozovi</span>
+        </a>
+        <a href="https://www.google.com/maps/search/?api=1&amp;query=Kanalska+4%2C+Ruski+Krstur%2C+Srbija" target="_blank" rel="noopener" style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 14px; color: #FFFFFF; text-decoration: none">
+          <span style="flex-shrink: 0; width: 36px; height: 36px; border-radius: 999px; background: #6B1C2A; display: flex; align-items: center; justify-content: center">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>
+          </span>
+          <span style="flex: 1 1 auto; font-weight: 800; font-size: 15px">Kanalska 4, Ruski Krstur</span>
+          <span style="font-size: 12px; font-weight: 800; color: #D9C7B3">Mapa</span>
+        </a>
+      </div>
+
+      <a href="https://www.google.com/maps/search/?api=1&amp;query=Kanalska+4%2C+Ruski+Krstur%2C+Srbija" target="_blank" rel="noopener" aria-label="Lokacija na Google mapama: Kanalska 4, Ruski Krstur" style="display: block; position: relative; margin-top: 12px; height: 150px; border-radius: 16px; overflow: hidden; background: #EDE3D3; text-decoration: none">
+        <svg width="100%" height="150" viewBox="0 0 350 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position: absolute; inset: 0">
+          <rect x="20" y="14" width="80" height="44" rx="6" fill="#CFDCC8"></rect>
+          <rect x="248" y="92" width="88" height="46" rx="6" fill="#CFDCC8"></rect>
+          <path d="M-10 84 C80 72 150 108 360 76" stroke="#FFFFFF" stroke-width="14" fill="none"></path>
+          <path d="M-10 84 C80 72 150 108 360 76" stroke="#B8CBDD" stroke-width="6" fill="none"></path>
+          <path d="M140 -10 L170 160" stroke="#FFFFFF" stroke-width="9"></path>
+          <path d="M235 -10 L215 160" stroke="#FFFFFF" stroke-width="7"></path>
+          <path d="M-10 30 L360 38" stroke="#FFFFFF" stroke-width="6"></path>
+          <path d="M60 160 L80 -10" stroke="#FFFFFF" stroke-width="5"></path>
+          <path d="M300 -10 L320 160" stroke="#FFFFFF" stroke-width="5"></path>
+        </svg>
+        <svg width="34" height="42" viewBox="0 0 24 30" aria-hidden="true" style="position: absolute; left: 50%; top: 30px; margin-left: -17px"><path d="M12 29s-10-9-10-16.5a10 10 0 0 1 20 0C22 20 12 29 12 29z" fill="#6B1C2A"></path><circle cx="12" cy="12.5" r="4" fill="#FFFFFF"></circle></svg>
+        <span style="position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #FFFFFF; color: #2B1D14; border-radius: 12px; padding: 9px 12px; font-size: 13px; font-weight: 800">
+          <span>Kanalska 4, Ruski Krstur</span>
+          <span style="color: #6B1C2A">Google mape →</span>
+        </span>
+      </a>
+
+      <div style="margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px">
+        <div style="display: flex; gap: 8px">
+          <a href="https://www.facebook.com/" target="_blank" rel="noopener" aria-label="Facebook" style="width: 44px; height: 44px; border-radius: 999px; background: #3A2A1F; color: #FFFFFF; display: flex; align-items: center; justify-content: center">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h-2.5A3.5 3.5 0 0 0 9 6.5V9H6.5v3.5H9V21h3.5v-8.5H15l.5-3.5h-3V7a1 1 0 0 1 1-1H15z"></path></svg>
+          </a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener" aria-label="Instagram" style="width: 44px; height: 44px; border-radius: 999px; background: #3A2A1F; color: #FFFFFF; display: flex; align-items: center; justify-content: center">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="0.8" fill="currentColor"></circle></svg>
+          </a>
+        </div>
+        <span style="font-size: 12px; color: #BFAB96">© Ivana Međeši</span>
+      </div>
+    </footer>
+  </main>
+  <sc-if value="{{ isPackages }}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 78px; bottom: 80px; overflow: hidden; pointer-events: none; z-index: 5">
+      <span class="xm-flake" style="left: 6%; width: 7px; height: 7px; animation-duration: 9s; animation-delay: 0s"></span>
+      <span class="xm-flake" style="left: 15%; width: 5px; height: 5px; animation-duration: 11s; animation-delay: 3s"></span>
+      <span class="xm-flake" style="left: 24%; width: 8px; height: 8px; animation-duration: 10s; animation-delay: 6s"></span>
+      <span class="xm-flake" style="left: 33%; width: 4px; height: 4px; animation-duration: 8s; animation-delay: 1.5s"></span>
+      <span class="xm-flake" style="left: 42%; width: 6px; height: 6px; animation-duration: 12s; animation-delay: 4.5s"></span>
+      <span class="xm-flake" style="left: 51%; width: 9px; height: 9px; animation-duration: 10s; animation-delay: 0.8s"></span>
+      <span class="xm-flake" style="left: 60%; width: 5px; height: 5px; animation-duration: 9s; animation-delay: 7s"></span>
+      <span class="xm-flake" style="left: 69%; width: 7px; height: 7px; animation-duration: 11s; animation-delay: 2.2s"></span>
+      <span class="xm-flake" style="left: 78%; width: 4px; height: 4px; animation-duration: 8.5s; animation-delay: 5.2s"></span>
+      <span class="xm-flake" style="left: 86%; width: 8px; height: 8px; animation-duration: 12s; animation-delay: 1s"></span>
+      <span class="xm-flake" style="left: 94%; width: 5px; height: 5px; animation-duration: 10s; animation-delay: 3.8s"></span>
+      <span class="xm-flake" style="left: 48%; width: 4px; height: 4px; animation-duration: 9.5s; animation-delay: 8s"></span>
+    </div>
+  </sc-if>
+  <nav aria-label="Glavna navigacija" style="flex-shrink: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #FFFFFF; border-top: 1px solid #E6DACB; padding: 6px 8px 18px">
+    <button onClick="{{ goHome }}" style="min-height: 56px; border: none; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; color: {{ nav.home }}; font-size: 11px; font-weight: 800">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg>
+      Početna
+    </button>
+    <button onClick="{{ goProducts }}" style="min-height: 56px; border: none; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; color: {{ nav.products }}; font-size: 11px; font-weight: 800">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"></rect><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"></rect><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"></rect><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"></rect></svg>
+      Proizvodi
+    </button>
+    <button onClick="{{ goPackages }}" style="min-height: 56px; border: none; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; color: {{ nav.packages }}; font-size: 11px; font-weight: 800">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="1.5"></rect><path d="M3 12h18M12 8v13"></path><path d="M12 8c-2-4-6-4-6-1.5S10 8 12 8zM12 8c2-4 6-4 6-1.5S14 8 12 8z"></path></svg>
+      Paketi
+    </button>
+    <button onClick="{{ goCart }}" style="min-height: 56px; border: none; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; color: {{ nav.cart }}; font-size: 11px; font-weight: 800">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path></svg>
+      Korpa
+    </button>
+  </nav>
+</div>
+</template>
+
+<script src="./dc-lite.js"></script>
+<script src="./app.js"></script>
+<script>
+  DCLite.mount(Component, document.getElementById('app'), document.getElementById('tpl'));
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js'); });
+  }
+</script>
+</body>
+</html>
