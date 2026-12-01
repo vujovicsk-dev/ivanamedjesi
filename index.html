@@ -588,12 +588,12 @@ html,body{height:100%;background:#EFE6D9}
 </div>
 </template>
 
-<script src="./dc-lite.js"></script>
-<script src="./app.js"></script>
+<script src="./dc-lite.js?v=3"></script>
+<script src="./app.js?v=3"></script>
 <script>
   DCLite.mount(Component, document.getElementById('app'), document.getElementById('tpl'));
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js'); });
+    window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }); });
   }
 </script>
 </body>
