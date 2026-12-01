@@ -62,20 +62,20 @@ class Component extends DCLogic {
     };
 
     var K = [
-      { name: 'Mala čarolija', items: ['10 fotografija 13×18', '2 priveska'], price: '2.400 RSD', img: './assets/img/paket-1.jpg', slots: [
+      { name: 'Mala čarolija', items: ['10 fotografija 13×18', '2 priveska'], price: '2.400 RSD', img: './paket-1.jpg', slots: [
         { label: 'Fotografije 13×18', need: 10, hint: '10 fotografija za izradu u formatu 13×18' },
         { label: 'Privesci', need: 2, hint: 'Po jedna fotografija za svaki od 2 priveska' }
       ] },
-      { name: 'Praznična radost', items: ['10 fotografija 13×18', 'Kalendar'], price: '2.600 RSD', img: './assets/img/paket-2.jpg', slots: [
+      { name: 'Praznična radost', items: ['10 fotografija 13×18', 'Kalendar'], price: '2.600 RSD', img: './paket-2.jpg', slots: [
         { label: 'Fotografije 13×18', need: 10, hint: '10 fotografija za izradu u formatu 13×18' },
         { label: 'Kalendar', need: 0, hint: 'Fotografije koje želite na kalendaru', choices: ['Katolički', 'Pravoslavni'] }
       ] },
-      { name: 'Kutija uspomena', items: ['Foto buk (minimum 35 fotografija)', 'Kalendar', '2 priveska ili magneta'], price: '2.800 RSD', img: './assets/img/paket-3.jpg', slots: [
+      { name: 'Kutija uspomena', items: ['Foto buk (minimum 35 fotografija)', 'Kalendar', '2 priveska ili magneta'], price: '2.800 RSD', img: './paket-3.jpg', slots: [
         { label: 'Foto buk', need: 35, min: true, hint: 'Najmanje 35 fotografija za foto buk' },
         { label: 'Kalendar', need: 0, hint: 'Fotografije koje želite na kalendaru', choices: ['Katolički', 'Pravoslavni'] },
         { label: 'Privesci ili magneti', need: 2, hint: 'Izaberite privezak ili magnet, pa po jednu fotografiju za svaki od 2 komada', choices: ['Privesci', 'Magneti'] }
       ] },
-      { name: 'Uspomene na platnu', items: ['Fotografija na platnu', 'Kalendar', '5 fotografija 13×18'], price: '3.100 RSD', img: './assets/img/paket-4.jpg', slots: [
+      { name: 'Uspomene na platnu', items: ['Fotografija na platnu', 'Kalendar', '5 fotografija 13×18'], price: '3.100 RSD', img: './paket-4.jpg', slots: [
         { label: 'Fotografija na platnu', need: 1, hint: 'Jedna fotografija koju želite na platnu' },
         { label: 'Kalendar', need: 0, hint: 'Fotografije koje želite na kalendaru', choices: ['Katolički', 'Pravoslavni'] },
         { label: 'Fotografije 13×18', need: 5, hint: '5 fotografija za izradu u formatu 13×18' }

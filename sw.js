@@ -1,21 +1,21 @@
 /* Service worker: čuva aplikaciju za rad bez interneta.
    Kad menjate fajlove, povećajte broj verzije da bi telefoni preuzeli novu verziju. */
-var CACHE = 'foto-studio-v1';
+var CACHE = 'foto-studio-v2';
 var FILES = [
   './',
   './index.html',
   './app.js',
   './dc-lite.js',
   './manifest.webmanifest',
-  './assets/img/logo.png',
-  './assets/img/paket-1.jpg',
-  './assets/img/paket-2.jpg',
-  './assets/img/paket-3.jpg',
-  './assets/img/paket-4.jpg',
-  './assets/img/digitalna-bajka.jpg',
-  './assets/icons/icon-192.png',
-  './assets/icons/icon-512.png',
-  './assets/icons/favicon.png'
+  './logo.png',
+  './paket-1.jpg',
+  './paket-2.jpg',
+  './paket-3.jpg',
+  './paket-4.jpg',
+  './digitalna-bajka.jpg',
+  './icon-192.png',
+  './icon-512.png',
+  './favicon.png'
 ];
 
 self.addEventListener('install', function (e) {
