@@ -1,7 +1,7 @@
 /* Service worker: aplikacija radi i bez interneta.
    Uvek prvo pokušava da preuzme najnoviju verziju sa interneta,
    a sačuvanu kopiju koristi samo kada interneta nema. */
-var CACHE = 'foto-studio-v4';
+var CACHE = 'foto-studio-v5';
 var FILES = [
   './',
   './index.html',
@@ -13,7 +13,6 @@ var FILES = [
   './paket-2.jpg',
   './paket-3.jpg',
   './paket-4.jpg',
-  './digitalna-bajka.jpg',
   './icon-192.png',
   './icon-512.png',
   './favicon.png'

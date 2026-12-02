@@ -2,10 +2,64 @@
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { screen: 'home', pid: 'foto', o1: 0, o2: 0, qty: 1, files: 0, cart: [], nextId: 1, name: '', phone: '', address: '', note: '', delivery: 0, err: false, orderNo: '', email: '', digErr: false, pkgIdx: 0, slotFiles: {}, slotChoice: {} };
+    this.state = { screen: 'home', pid: 'foto', o1: 0, o2: 0, qty: 1, files: 0, cart: [], nextId: 1, name: '', phone: '', address: '', note: '', delivery: 0, err: false, orderNo: '', pkgIdx: 0, slotFiles: {}, slotChoice: {}, pFiles: [] };
+    this.hist = [];
+    this.fid = 1;
+  }
+  componentDidMount() {
+    var self = this;
+    if (window.__PWA__) {
+      window.addEventListener('popstate', function () { self.back(true); });
+    }
+  }
+  back(fromPop) {
+    if (!this.hist.length) {
+      if (this.state.screen !== 'home') { this.goingBack = true; this.setState({ screen: 'home', err: false }); }
+      return;
+    }
+    if (!fromPop && window.__PWA__) { try { window.history.back(); return; } catch (e) {} }
+    var prev = this.hist.pop();
+    this.goingBack = true;
+    this.setState({ screen: prev.screen, pid: prev.pid, pkgIdx: prev.pkgIdx, err: false });
+  }
+  addFiles(list, fileList) {
+    var out = (list || []).slice();
+    var self = this;
+    Array.prototype.forEach.call(fileList || [], function (f) {
+      var same = out.filter(function (x) { return x.name === f.name && x.size === f.size; })[0];
+      if (same) {
+        out = out.map(function (x) { return x === same ? Object.assign({}, x, { copies: x.copies + 1 }) : x; });
+      } else {
+        var url = '';
+        try { url = URL.createObjectURL(f); } catch (e) {}
+        out.push({ id: self.fid++, name: f.name, size: f.size, url: url, file: f, copies: 1 });
+      }
+    });
+    return out;
+  }
+  fileItems(list, save) {
+    return (list || []).map(function (x) {
+      var set = function (c) { save(list.map(function (y) { return y.id === x.id ? Object.assign({}, y, { copies: c }) : y; })); };
+      return {
+        name: x.name, url: x.url, copies: x.copies,
+        inc: function () { set(x.copies + 1); },
+        dec: function () { set(Math.max(1, x.copies - 1)); },
+        remove: function () { save(list.filter(function (y) { return y.id !== x.id; })); }
+      };
+    });
+  }
+  total(list) {
+    return (list || []).reduce(function (a, x) { return a + x.copies; }, 0);
   }
   componentDidUpdate(prevProps, prevState) {
-    if (!prevState || prevState.screen === this.state.screen || !this.mainEl) return;
+    if (!prevState || prevState.screen === this.state.screen) return;
+    if (this.goingBack) {
+      this.goingBack = false;
+    } else {
+      this.hist.push({ screen: prevState.screen, pid: prevState.pid, pkgIdx: prevState.pkgIdx });
+      if (window.__PWA__) { try { window.history.pushState({ n: this.hist.length }, ''); } catch (e) {} }
+    }
+    if (!this.mainEl) return;
     var main = this.mainEl;
     if (this.state.screen === 'packages' && this.pkgStartEl) {
       main.scrollTop = Math.max(0, this.pkgStartEl.offsetTop - main.offsetTop - 12);
@@ -51,7 +105,7 @@ class Component extends DCLogic {
         img: p.img || '', hasImg: !!p.img, noImg: !p.img,
         fromPrice: p.prices ? 'od ' + p.prices[0] + ' RSD' : 'od [CENA] RSD',
         isPhoto: p.ic === 'photo', isCal: p.ic === 'cal', isMag: p.ic === 'mag', isKey: p.ic === 'key', isBook: p.ic === 'book', isCanvas: p.ic === 'canvas',
-        open: function () { self.setState({ screen: 'product', pid: p.id, o1: 0, o2: 0, qty: 1, files: 0 }); }
+        open: function () { self.setState({ screen: 'product', pid: p.id, o1: 0, o2: 0, qty: 1, pFiles: [] }); }
       });
     });
     var cur = products.filter(function (p) { return p.id === s.pid; })[0] || products[0];
@@ -91,7 +145,9 @@ class Component extends DCLogic {
     var cpK = K[pIdx];
     var sFiles = s.slotFiles || {}, sChoice = s.slotChoice || {};
     var slots = cpK.slots.map(function (sl, j) {
-      var count = sFiles[j] || 0;
+      var flist = sFiles[j] || [];
+      var count = self.total(flist);
+      var saveList = function (l) { var u = Object.assign({}, sFiles); u[j] = l; self.setState({ slotFiles: u }); };
       var ch = sChoice[j] || 0;
       var ok, status;
       if (sl.need === 0) {
@@ -113,7 +169,12 @@ class Component extends DCLogic {
           return { t: t, on: on ? 'true' : 'false', bg: on ? '#1E3B2C' : '#FFFFFF', fg: on ? '#FFFFFF' : '#2B1D14', border: on ? '#1E3B2C' : '#CDBBA6',
             pick: function () { var u = Object.assign({}, sChoice); u[j] = ci; self.setState({ slotChoice: u }); } };
         }),
-        onFiles: function (e) { var f = e && e.target && e.target.files; var u = Object.assign({}, sFiles); u[j] = f ? f.length : 0; self.setState({ slotFiles: u }); },
+        onFiles: function (e) {
+          var picked = e && e.target && e.target.files ? Array.prototype.slice.call(e.target.files) : [];
+          try { e.target.value = ''; } catch (err) {}
+          saveList(self.addFiles(flist, picked));
+        },
+        files: self.fileItems(flist, saveList), hasFiles: flist.length > 0,
         summary: sl.label + (sl.choices ? ' (' + sl.choices[ch] + ')' : '') + ': ' + count + ' fot.'
       };
     });
@@ -121,8 +182,8 @@ class Component extends DCLogic {
     var addPkg = function () {
       push({ title: 'Novogodišnji paket „' + cp.name + '“', details: slots.map(function (x) { return x.summary; }).join(' · ') + ' · ' + cp.priceText, qty: 1 });
     };
-    var extraImg = '';
-    var extra = { img: extraImg, hasImg: !!extraImg, noImg: !extraImg, order: function () { push({ title: 'Digitalna bajka (sve fotografije digitalno)', details: 'Sve fotografije sa novogodišnjeg fotografisanja · puna rezolucija · 2.000 RSD', qty: 1 }); } };
+    var pTotal = self.total(s.pFiles);
+    var savePFiles = function (l) { self.setState({ pFiles: l }); };
 
     var cartItems = s.cart.map(function (c) {
       var upd = function (q) {
@@ -141,35 +202,25 @@ class Component extends DCLogic {
       products: ['Proizvodi', 'Izaberite šta želite da naručite'],
       product: [cur.name, 'Podesite porudžbinu'],
       packages: ['Nova godina', '4 praznična paketa'],
-      digital: ['Digitalne fotografije', 'Porudžbina'],
       pkg: [cp.name, 'Novogodišnji paket'],
       cart: ['Korpa', cartCount ? cartCount + ' kom. u korpi' : 'Još ništa niste dodali'],
       done: ['Poslato', 'Hvala vam']
     };
-    var active = s.screen === 'product' ? 'products' : (s.screen === 'done' ? 'home' : ((s.screen === 'digital' || s.screen === 'pkg') ? 'packages' : s.screen));
+    var active = s.screen === 'product' ? 'products' : (s.screen === 'done' ? 'home' : (s.screen === 'pkg' ? 'packages' : s.screen));
     var navC = function (k) { return active === k ? '#6B1C2A' : '#7A6656'; };
 
     return {
       isHome: s.screen === 'home', isProducts: s.screen === 'products', isProduct: s.screen === 'product',
       isPackages: s.screen === 'packages', isCart: s.screen === 'cart', isDone: s.screen === 'done',
-      showBack: s.screen === 'product' || s.screen === 'digital' || s.screen === 'pkg', showLogo: s.screen !== 'product' && s.screen !== 'digital' && s.screen !== 'pkg',
+      showBack: s.screen !== 'home', showLogo: true,
       mainRef: function (el) { self.mainEl = el; },
       pkgStartRef: function (el) { self.pkgStartEl = el; },
       isPkg: s.screen === 'pkg', cp: cp, slots: slots, addPkg: addPkg, pkgNotOk: !pkgAllOk,
-      isDigital: s.screen === 'digital',
-      goDigital: function () { self.setState({ screen: 'digital', digErr: false }); },
-      email: s.email,
-      setEmail: function (e) { self.setState({ email: e.target.value }); },
-      digErr: s.digErr,
-      sendDigital: function () {
-        if (!s.name.trim() || !s.phone.trim() || !s.email.trim()) { self.setState({ digErr: true }); return; }
-        self.setState({ screen: 'done', digErr: false, orderNo: String(1000 + Math.floor(Math.random() * 9000)) });
-      },
       headerTitle: titles[s.screen][0], headerSub: titles[s.screen][1],
       goHome: go('home'), goProducts: go('products'), goPackages: go('packages'), goCart: go('cart'),
-      goBack: (s.screen === 'digital' || s.screen === 'pkg') ? go('packages') : go('products'),
+      goBack: function () { self.back(false); },
       nav: { home: navC('home'), products: navC('products'), packages: navC('packages'), cart: navC('cart') },
-      products: products, cur: cur, daysLeft: daysLeft, extra: extra,
+      products: products, cur: cur, daysLeft: daysLeft,
       o1s: this.pills(cur.o1.map(function (t, i) { return cur.prices ? t + ' · ' + cur.prices[i] + ' RSD' : t; }), s.o1, 'o1'),
       o2s: this.pills(cur.o2, s.o2, 'o2'), hasO2: cur.o2.length > 0,
       hasO1: cur.o1.length > 0,
@@ -177,15 +228,20 @@ class Component extends DCLogic {
       qty: s.qty,
       inc: function () { self.setState({ qty: s.qty + 1 }); },
       dec: function () { self.setState({ qty: Math.max(1, s.qty - 1) }); },
-      filesText: s.files ? s.files + ' ' + this.plural(s.files) : 'Nijedna fotografija nije izabrana',
-      onFiles: function (e) { var f = e && e.target && e.target.files; self.setState({ files: f ? f.length : 0 }); },
+      filesText: pTotal ? pTotal + ' ' + this.plural(pTotal) : 'Nijedna fotografija nije izabrana',
+      onFiles: function (e) {
+        var picked = e && e.target && e.target.files ? Array.prototype.slice.call(e.target.files) : [];
+        try { e.target.value = ''; } catch (err) {}
+        savePFiles(self.addFiles(s.pFiles, picked));
+      },
+      pFileItems: self.fileItems(s.pFiles, savePFiles), hasPFiles: (s.pFiles || []).length > 0,
       addProduct: function () {
         var parts = [];
         if (cur.o1.length) parts.push(cur.o1Label + ': ' + cur.o1[s.o1]);
         if (cur.prices) parts.push(unit + ' RSD/kom');
         var d = parts.join(' · ');
         if (cur.o2.length) d += ' · ' + cur.o2Label + ': ' + cur.o2[s.o2];
-        if (s.files) d += ' · ' + s.files + ' ' + self.plural(s.files).split(' ')[0];
+        if (pTotal) d += ' · ' + pTotal + ' ' + self.plural(pTotal).split(' ')[0];
         push({ title: cur.name, details: d, qty: s.qty });
       },
       packages: packages,
