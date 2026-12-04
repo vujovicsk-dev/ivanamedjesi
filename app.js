@@ -2,17 +2,27 @@
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { screen: 'home', pid: 'foto', o1: 0, o2: 0, qty: 1, files: 0, cart: [], nextId: 1, name: '', phone: '', address: '', note: '', delivery: 0, err: false, orderNo: '', pkgIdx: 0, slotFiles: {}, slotChoice: {}, pFiles: [] };
+    this.state = { screen: 'home', pid: 'foto', o1: 0, o2: 0, qty: 1, files: 0, cart: [], nextId: 1, name: '', phone: '', address: '', note: '', delivery: 0, err: false, orderNo: '', pkgIdx: 0, slotFiles: {}, slotChoice: {}, pFiles: [], up: null };
     this.hist = [];
     this.fid = 1;
   }
   componentDidMount() {
     var self = this;
+    var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    var ua = navigator.userAgent || '';
+    var ios = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    if (!standalone) {
+      if (window.__installPrompt) this.setState({ canInstall: true });
+      window.addEventListener('im-install-ready', function () { self.setState({ canInstall: true }); });
+      if (ios) this.setState({ iosInstall: true });
+    }
+    window.addEventListener('appinstalled', function () { window.__installPrompt = null; self.setState({ canInstall: false, iosInstall: false }); });
     if (window.__PWA__) {
       window.addEventListener('popstate', function () { self.back(true); });
     }
   }
   back(fromPop) {
+    if (this.state.screen === 'upload' && this.state.up && this.state.up.phase !== 'greska') return;
     if (!this.hist.length) {
       if (this.state.screen !== 'home') { this.goingBack = true; this.setState({ screen: 'home', err: false }); }
       return;
@@ -86,7 +96,8 @@ class Component extends DCLogic {
   }
   renderVals() {
     var self = this, s = this.state;
-    var go = function (screen) { return function () { self.setState({ screen: screen, err: false }); }; };
+    var locked = s.screen === 'upload' && s.up && s.up.phase !== 'greska';
+    var go = function (screen) { return function () { if (locked) return; self.setState({ screen: screen, err: false }); }; };
     var tiles = ['#5A3825', '#1E3B2C', '#6B1C2A'];
     var phs = ['#EFE3D6', '#DDE8DF', '#F2DDE1'];
     var now = new Date();
@@ -96,7 +107,7 @@ class Component extends DCLogic {
       { id: 'kal', ic: 'cal', name: 'Kalendari', short: 'Katolički ili pravoslavni', desc: 'Zidni kalendar za 2027. sa vašim fotografijama.', o1Label: 'Dimenzije', o1: ['30×40 cm'], prices: [600], o2Label: 'Kalendar', o2: ['Katolički', 'Pravoslavni'] },
       { id: 'mag', ic: 'mag', name: 'Magneti', short: 'Za frižider i poklon', desc: 'Foto magnet sa vašom fotografijom.', o1Label: 'Dimenzije', o1: ['7×5 cm'], prices: [250], o2Label: '', o2: [] },
       { id: 'priv', ic: 'key', name: 'Privesci', short: 'Uvek uz vas', desc: 'Privesci sa fotografijom sa obe strane.', o1Label: 'Dimenzije', o1: ['3,5×4,5 cm'], prices: [250], o2Label: '', o2: [] },
-      { id: 'knj', ic: 'book', name: 'Foto knjige', short: 'Album koji traje', desc: 'Foto knjiga u tvrdom povezu sa vašim najlepšim trenucima.', o1Label: '', o1: [], prices: [2000], o2Label: '', o2: [] },
+      { id: 'knj', ic: 'book', name: 'Foto knjige', short: 'Album koji traje', desc: 'Potrebno je uploadovati minimum 35 fotografija.', o1Label: '', o1: [], prices: [2000], o2Label: '', o2: [] },
       { id: 'plat', ic: 'canvas', name: 'Foto na platnu', short: 'Slika za zid', desc: 'Fotografija na platnu, zategnuta na drveni blind ram.', o1Label: 'Dimenzije', o1: ['30×40 cm'], prices: [2000], o2Label: '', o2: [] }
     ];
     var products = P.map(function (p, i) {
@@ -180,7 +191,8 @@ class Component extends DCLogic {
     });
     var pkgAllOk = slots.every(function (x) { return x.ok; });
     var addPkg = function () {
-      push({ title: 'Novogodišnji paket „' + cp.name + '“', details: slots.map(function (x) { return x.summary; }).join(' · ') + ' · ' + cp.priceText, qty: 1 });
+      push({ title: 'Novogodišnji paket „' + cp.name + '“', details: slots.map(function (x) { return x.summary; }).join(' · ') + ' · ' + cp.priceText, qty: 1,
+        meta: { kind: 'package', pkgIdx: pIdx, choices: cpK.slots.map(function (_, j) { return sChoice[j] || 0; }), slots: cpK.slots.map(function (_, j) { return sFiles[j] || []; }) } });
     };
     var pTotal = self.total(s.pFiles);
     var savePFiles = function (l) { self.setState({ pFiles: l }); };
@@ -203,6 +215,7 @@ class Component extends DCLogic {
       product: [cur.name, 'Podesite porudžbinu'],
       packages: ['Nova godina', '4 praznična paketa'],
       pkg: [cp.name, 'Novogodišnji paket'],
+      upload: ['Slanje porudžbine', 'Molimo sačekajte'],
       cart: ['Korpa', cartCount ? cartCount + ' kom. u korpi' : 'Još ništa niste dodali'],
       done: ['Poslato', 'Hvala vam']
     };
@@ -212,7 +225,7 @@ class Component extends DCLogic {
     return {
       isHome: s.screen === 'home', isProducts: s.screen === 'products', isProduct: s.screen === 'product',
       isPackages: s.screen === 'packages', isCart: s.screen === 'cart', isDone: s.screen === 'done',
-      showBack: s.screen !== 'home', showLogo: true,
+      showBack: s.screen !== 'home' && !locked, showLogo: true,
       mainRef: function (el) { self.mainEl = el; },
       pkgStartRef: function (el) { self.pkgStartEl = el; },
       isPkg: s.screen === 'pkg', cp: cp, slots: slots, addPkg: addPkg, pkgNotOk: !pkgAllOk,
@@ -242,7 +255,7 @@ class Component extends DCLogic {
         var d = parts.join(' · ');
         if (cur.o2.length) d += ' · ' + cur.o2Label + ': ' + cur.o2[s.o2];
         if (pTotal) d += ' · ' + pTotal + ' ' + self.plural(pTotal).split(' ')[0];
-        push({ title: cur.name, details: d, qty: s.qty });
+        push({ title: cur.name, details: d, qty: s.qty, meta: { kind: 'product', productId: cur.id, o1: s.o1, o2: s.o2, photos: s.pFiles || [] } });
       },
       packages: packages,
       cartItems: cartItems, cartCount: cartCount, hasCart: cartCount > 0, cartEmpty: cartCount === 0,
@@ -254,9 +267,42 @@ class Component extends DCLogic {
       err: s.err,
       send: function () {
         if (!s.name.trim() || !s.phone.trim()) { self.setState({ err: true }); return; }
-        self.setState({ screen: 'done', cart: [], err: false, orderNo: String(1000 + Math.floor(Math.random() * 9000)) });
+        if (!window.IMUpload) { self.setState({ err: true }); return; }
+        var order = {
+          customer: { name: s.name.trim(), phone: s.phone.trim(), note: (s.note || '').trim() },
+          items: s.cart.map(function (c) { return Object.assign({ qty: c.qty }, c.meta || {}); })
+        };
+        self.uploader = window.IMUpload.create(order, {
+          progress: function (st) { self.setState({ up: st }); },
+          done: function (orderNo) { self.uploader = null; self.setState({ screen: 'done', cart: [], err: false, orderNo: orderNo, up: null, note: '' }); }
+        });
+        self.setState({ screen: 'upload', err: false, up: { phase: 'priprema', pct: 0, text: 'Priprema porudžbine…', error: '' } });
+        self.uploader.run();
       },
-      orderNo: s.orderNo
+      isUpload: s.screen === 'upload',
+      upPct: s.up ? s.up.pct : 0,
+      upBar: 'width: ' + (s.up ? s.up.pct : 0) + '%',
+      upText: s.up ? s.up.text : '',
+      upError: s.up ? s.up.error : '',
+      upFailed: !!(s.up && s.up.phase === 'greska'),
+      upRunning: !!(s.up && s.up.phase !== 'greska'),
+      upRetry: function () { if (self.uploader) self.uploader.run(); },
+      orderNo: s.orderNo,
+      showInstall: !!(s.canInstall || s.iosInstall),
+      install: function () {
+        var ev = window.__installPrompt;
+        if (ev) {
+          ev.prompt();
+          ev.userChoice.then(function (r) {
+            window.__installPrompt = null;
+            self.setState({ canInstall: false });
+          }).catch(function () {});
+        } else if (s.iosInstall) {
+          self.setState({ iosHelp: true });
+        }
+      },
+      iosHelp: !!s.iosHelp,
+      closeIosHelp: function () { self.setState({ iosHelp: false }); }
     };
   }
 }

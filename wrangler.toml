@@ -1,0 +1,32 @@
+name = "ivanamedjesi"
+main = "src/worker.js"
+compatibility_date = "2025-10-01"
+
+# Aplikacija za kupce (fajlovi iz foldera public/)
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# D1 baza "orders" — upišite ID baze (Cloudflare → Storage & Databases → D1 → orders)
+[[d1_databases]]
+binding = "DB"
+database_name = "orders"
+database_id = "UPISITE-ID-BAZE-OVDE"
+
+# Privatni R2 bucket za fotografije kupaca
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "ivanamedjesi-photos"
+
+# admin stranica se ugrađuje u Worker (nije javni fajl)
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
+
+[observability]
+enabled = true
+
+# Tajne se NE upisuju ovde. Postavljaju se komandama:
+#   npx wrangler secret put ADMIN_PASSWORD
+#   npx wrangler secret put SESSION_SECRET

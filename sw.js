@@ -1,12 +1,13 @@
 /* Service worker: aplikacija radi i bez interneta.
    Uvek prvo pokušava da preuzme najnoviju verziju sa interneta,
    a sačuvanu kopiju koristi samo kada interneta nema. */
-var CACHE = 'foto-studio-v5';
+var CACHE = 'foto-studio-v7';
 var FILES = [
   './',
   './index.html',
   './app.js',
   './dc-lite.js',
+  './upload.js',
   './manifest.webmanifest',
   './logo.png',
   './paket-1.jpg',
@@ -31,6 +32,8 @@ self.addEventListener('activate', function (e) {
 
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
+  var path = new URL(e.request.url).pathname;
+  if (path.indexOf('/api/') !== -1 || path.indexOf('/admin') !== -1) return; // API i admin se nikad ne keširaju
   e.respondWith(
     fetch(e.request).then(function (res) {
       if (res && res.ok) {
