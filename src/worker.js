@@ -127,27 +127,177 @@ async function publicApi(request, env, url) {
   return json({ error: 'Nepostojeća adresa.' }, 404);
 }
 
+
 async function createOrder(request, env) {
   const body = await readJson(request);
   const c = body && body.customer || {};
   const name = str(c.name, 120), phone = str(c.phone, 40), note = str(c.note, 2000);
+
   if (name.length < 2) fail(400, 'Unesite ime i prezime.');
   if (!/^[0-9+()\/\s.-]{6,40}$/.test(phone)) fail(400, 'Unesite ispravan broj telefona.');
+
   const items = Array.isArray(body.items) ? body.items : [];
   if (!items.length) fail(400, 'Korpa je prazna.');
   if (items.length > MAX_ITEMS) fail(400, 'Previše stavki u porudžbini.');
 
-  // cene i nazive računa server iz cenovnika (src/catalog.js)
   const lines = [];
   let total = 0, photoCount = 0, totalBytes = 0;
+
   const checkPhoto = (ph) => {
     const size = int(ph && ph.size, 1, MAX_FILE);
     const mime = str(ph.type, 100) || 'image/jpeg';
     if (!/^image\//.test(mime)) fail(400, 'Dozvoljene su samo fotografije.');
-    photoCount++; totalBytes += size;
+    photoCount++;
+    totalBytes += size;
     if (photoCount > MAX_PHOTOS) fail(400, 'Previše fotografija u jednoj porudžbini.');
-    return { name: str(ph.name, 200) || 'fotografija.jpg', size, mime, copies: int(ph.copies || 1, 1, 999) };
+    return {
+      name: str(ph.name, 200) || 'fotografija.jpg',
+      size, mime,
+      copies: int(ph.copies || 1, 1, 999)
+    };
   };
+
+  for (const it of items) {
+    const qty = int(it.qty, 1, 999);
+
+    if (it.kind === 'product') {
+      const pr = PRODUCTS[it.productId];
+      if (!pr) fail(400, 'Nepostojeći proizvod.');
+
+      const o1 = pr.o1.length ? int(it.o1 || 0, 0, pr.o1.length - 1) : 0;
+      const o2 = pr.o2.length ? int(it.o2 || 0, 0, pr.o2.length - 1) : 0;
+      const unit = pr.prices[o1] ?? pr.prices[0];
+      const options = [];
+
+      if (pr.o1.length) options.push(pr.o1Label + ': ' + pr.o1[o1]);
+      if (pr.o2.length) options.push(pr.o2Label + ': ' + pr.o2[o2]);
+
+      const photos = (Array.isArray(it.photos) ? it.photos : []).map(checkPhoto);
+      lines.push({
+        kind: 'product', ref: it.productId, title: pr.name,
+        options, qty, unit,
+        groups: [{ label: pr.name, photos }]
+      });
+      total += unit * qty;
+
+    } else if (it.kind === 'package') {
+      const idx = int(it.pkgIdx, 0, PACKAGES.length - 1);
+      const pk = PACKAGES[idx];
+      const slots = Array.isArray(it.slots) ? it.slots : [];
+      const options = [];
+
+      const groups = pk.slots.map((sl, j) => {
+        const s = slots[j] || {};
+        let label = sl.label;
+
+        if (sl.choices) {
+          const ch = int(s.choice || 0, 0, sl.choices.length - 1);
+          options.push(sl.choiceLabel + ': ' + sl.choices[ch]);
+          label += ' (' + sl.choices[ch] + ')';
+        }
+
+        return {
+          label,
+          photos: (Array.isArray(s.photos) ? s.photos : []).map(checkPhoto)
+        };
+      });
+
+      lines.push({
+        kind: 'package', ref: String(idx),
+        title: 'Novogodišnji paket „' + pk.name + '“',
+        options, qty, unit: pk.price, groups
+      });
+      total += pk.price * qty;
+
+    } else {
+      fail(400, 'Neispravna stavka porudžbine.');
+    }
+  }
+
+  const token = randomHex(32);
+  const t = now();
+
+  const ins = await env.DB.prepare(
+    'INSERT INTO app_orders (created_at, updated_at, customer_name, phone, note, status, total, photo_count, total_bytes, upload_token_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id'
+  ).bind(
+    t, t, name, phone, note, 'slanje',
+    total, photoCount, totalBytes, await sha256hex(token)
+  ).first();
+
+  const orderId = ins.id;
+  const orderNo = 'IM-' + t.slice(0, 4) + '-' + String(orderId).padStart(4, '0');
+
+  const stmts = [
+    env.DB.prepare('UPDATE app_orders SET order_no = ? WHERE id = ?')
+      .bind(orderNo, orderId),
+    env.DB.prepare('INSERT INTO app_status_log (order_id, from_status, to_status, at) VALUES (?, ?, ?, ?)')
+      .bind(orderId, null, 'slanje', t)
+  ];
+
+  const photoIds = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const L = lines[i];
+
+    stmts.push(
+      env.DB.prepare(
+        'INSERT INTO app_order_items (order_id, position, kind, ref, title, options, qty, unit_price, line_total) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id'
+      ).bind(
+        orderId, i + 1, L.kind, L.ref, L.title,
+        JSON.stringify(L.options), L.qty, L.unit, L.unit * L.qty
+      )
+    );
+  }
+
+  const itemResults = await env.DB.batch(stmts);
+  const photoStmts = [];
+  const photoInfo = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const L = lines[i];
+    const itemId = itemResults[i + 2].results[0].id;
+    const folder = `orders/${orderNo}/${String(i + 1).padStart(2, '0')}-${slug(L.title)}`;
+    let pos = 0;
+
+    for (const g of L.groups) {
+      for (const ph of g.photos) {
+        pos++;
+        photoStmts.push(
+          env.DB.prepare(
+            'INSERT INTO app_photos (order_id, item_id, group_label, position, original_name, mime, size, copies, r2_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id'
+          ).bind(
+            orderId, itemId, g.label, pos,
+            ph.name, ph.mime, ph.size, ph.copies,
+            folder + '/' + slug(g.label), t
+          )
+        );
+        photoInfo.push(ph);
+      }
+    }
+  }
+
+  for (let k = 0; k < photoStmts.length; k += 50) {
+    const res = await env.DB.batch(photoStmts.slice(k, k + 50));
+    const fixes = [];
+
+    res.forEach((r, j) => {
+      const index = k + j;
+      const id = r.results[0].id;
+      const ph = photoInfo[index];
+
+      photoIds.push(id);
+      fixes.push(
+        env.DB.prepare(
+          "UPDATE app_photos SET r2_key = r2_key || '/' || ? || '-' || ?, thumb_key = 'thumbs/' || ? || '.jpg' WHERE id = ?"
+        ).bind(id, slug(ph.name), id, id)
+      );
+    });
+
+    if (fixes.length) await env.DB.batch(fixes);
+  }
+
+  return json({ orderId, orderNo, token, photoIds, partSize: PART_SIZE }, 201);
+}
 
   for (const it of items) {
     const qty = int(it.qty, 1, 999);
