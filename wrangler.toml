@@ -11,7 +11,7 @@ binding = "ASSETS"
 [[d1_databases]]
 binding = "DB"
 database_name = "orders"
-database_id = "UPISITE-ID-BAZE-OVDE"
+database_id = "cd18a5cf-188b-4417-bdd8-abce7fa4dcad"
 
 # Privatni R2 bucket za fotografije kupaca
 [[r2_buckets]]
