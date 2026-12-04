@@ -1,0 +1,17 @@
+{
+  "name": "Foto studio – porudžbine",
+  "short_name": "Foto studio",
+  "description": "Poručite fotografije, kalendare, magnete, priveske, foto knjige, foto na platnu i novogodišnje pakete.",
+  "lang": "sr-Latn",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F8F3EC",
+  "theme_color": "#1E3B2C",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
