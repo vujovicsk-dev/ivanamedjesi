@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin – porudžbine</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F8F3EC;--card:#FFFFFF;--line:#E6DACB;--ink:#2B1D14;--muted:#6E5A4B;--brown:#5A3825;--green:#1E3B2C;--bordo:#6B1C2A;--tint:#EFE6D9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Nunito Sans',system-ui,sans-serif;font-size:15px}
+h1,h2,h3{font-family:'Playfair Display',Georgia,serif;margin:0}
+button,input,select{font-family:inherit;font-size:15px}
+button{cursor:pointer}
+a{color:var(--bordo)}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+header.top{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
+header.top img{width:42px;height:42px;border-radius:999px}
+header.top .t{flex:1;min-width:0}
+header.top .t b{display:block;font-family:'Playfair Display',serif;font-size:19px}
+header.top .t span{font-size:12px;color:var(--muted)}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:800}
+.btn.primary{background:var(--bordo);border-color:var(--bordo);color:#fff}
+.btn.green{background:var(--green);border-color:var(--green);color:#fff}
+.btn.danger{background:#fff;border-color:#C9A0A8;color:var(--bordo)}
+.btn:disabled{opacity:.6;cursor:default}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.login{max-width:380px;margin:12vh auto 0;padding:0 16px}
+.login .card{display:flex;flex-direction:column;gap:14px;padding:24px}
+label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700}
+input,select{min-height:46px;border-radius:12px;border:1px solid #CDBBA6;padding:0 14px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--green);outline-offset:1px}
+.err{margin:0;color:var(--bordo);font-weight:700;font-size:14px}
+.muted{color:var(--muted)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 14px}
+.toolbar input{flex:1 1 220px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{min-height:38px;padding:0 14px;border-radius:999px;border:1.5px solid #CDBBA6;background:#fff;font-weight:700;font-size:13px;color:var(--ink)}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff}
+.list{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:12px;align-items:center;text-align:left;width:100%;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;color:var(--ink)}
+.row .cover{flex:0 0 64px;height:64px;border-radius:12px;background:var(--tint) center/cover no-repeat}
+.row .main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.row .main b{font-size:16px}
+.row .main .p{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;font-size:12px;color:var(--muted)}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
+.s-slanje{background:#EDE7DF;color:#5C4A3C}.s-nova{background:var(--bordo);color:#fff}.s-u_obradi{background:#F1E1C8;color:#5A3825}
+.s-spremno{background:#DDE8DF;color:var(--green)}.s-zavrseno{background:var(--green);color:#fff}.s-otkazano{background:#E5E1DD;color:#5C5550}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.kv{display:flex;flex-direction:column;gap:6px}
+.kv div{display:flex;gap:8px}.kv dt{min-width:90px;color:var(--muted);font-size:13px}.kv dd{margin:0;font-weight:700}
+dl{margin:0}
+.item{margin-top:14px}
+.item h3{font-size:20px}
+.opts{margin:4px 0 0;font-size:14px;color:var(--muted)}
+.group{margin-top:12px}
+.group .gh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.group .gh b{font-size:15px}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.ph{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.ph a.img{display:block;aspect-ratio:1/1;background:var(--tint) center/cover no-repeat}
+.ph .meta{padding:6px 8px;font-size:12px;display:flex;flex-direction:column;gap:4px}
+.ph .meta .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.ph .meta .acts{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.copies{background:var(--bordo);color:#fff;border-radius:999px;padding:2px 8px;font-weight:800}
+.small{min-height:32px;padding:0 10px;border-radius:10px;font-size:12px}
+.backlink{display:inline-flex;align-items:center;gap:6px;margin-bottom:12px}
+.total{font-family:'Playfair Display',serif;font-size:24px;color:var(--bordo);font-weight:700}
+.hidden{display:none!important}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:20}
+@media (max-width:560px){.row .cover{flex-basis:52px;height:52px}.row .side .date{display:none}}
+</style>
+</head>
+<body>
+
+<div id="login" class="login hidden">
+  <form class="card" id="loginForm">
+    <div style="display:flex;align-items:center;gap:10px"><img src="/logo.png" alt="" width="46" height="46" style="border-radius:999px"><h1 style="font-size:24px">Admin prijava</h1></div>
+    <label>Lozinka<input type="password" id="pw" autocomplete="current-password" required></label>
+    <p class="err hidden" id="loginErr" role="alert"></p>
+    <button class="btn primary" type="submit" id="loginBtn">Prijavi se</button>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <header class="top"><div class="wrap">
+    <img src="/logo.png" alt="">
+    <div class="t"><b>Porudžbine</b><span id="storage"></span></div>
+    <button class="btn" id="logout">Odjava</button>
+  </div></header>
+
+  <main class="wrap">
+    <section id="listView">
+      <div class="toolbar">
+        <input type="search" id="q" placeholder="Pretraga: ime, telefon ili broj porudžbine" aria-label="Pretraga">
+        <button class="btn" id="refresh">Osveži</button>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="list" id="list"></div>
+      <p class="muted hidden" id="empty">Nema porudžbina.</p>
+      <div style="display:flex;justify-content:center;margin-top:14px"><button class="btn hidden" id="more">Učitaj još</button></div>
+    </section>
+
+    <section id="detailView" class="hidden"></section>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var STATUS = { slanje: 'Slanje u toku / nezavršeno', nova: 'Nova', u_obradi: 'U obradi', spremno: 'Spremno za preuzimanje', zavrseno: 'Završeno', otkazano: 'Otkazano' };
+  var ORDER = ['nova', 'u_obradi', 'spremno', 'zavrseno', 'otkazano', 'slanje'];
+  var $ = function (id) { return document.getElementById(id); };
+  var filter = '', page = 0, rows = [];
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function money(n) { return Number(n || 0).toLocaleString('sr-RS') + ' RSD'; }
+  function size(b) { b = Number(b || 0); return b > 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : (b / 1048576).toFixed(1) + ' MB'; }
+  function date(iso) { var d = new Date(iso); return d.toLocaleDateString('sr-RS') + ' ' + d.toLocaleTimeString('sr-RS', { hour: '2-digit', minute: '2-digit' }); }
+  function badge(s) { return '<span class="badge s-' + esc(s) + '">' + esc(STATUS[s] || s) + '</span>'; }
+  function toast(t) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2500); }
+
+  var PREVIEW = window.IM_PREVIEW || null; // samo za vizuelni pregled van Cloudflare-a
+  function purl(id, kind, dl) { return PREVIEW ? PREVIEW.photoUrl(id, kind) : '/admin/api/photos/' + id + '/' + kind + (dl ? '?dl=1' : ''); }
+  function api(method, path, body) {
+    if (PREVIEW) return PREVIEW.api(method, path, body).catch(function (e) { if (e.status === 401 && path !== '/login') showLogin(); throw e; });
+    return fetch('/admin/api' + path, {
+      method: method, credentials: 'same-origin',
+      headers: Object.assign({ 'X-Requested-With': 'admin' }, body ? { 'Content-Type': 'application/json' } : {}),
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (r.status === 401 && path !== '/login') { showLogin(); throw new Error(d.error || 'Potrebna je prijava.'); }
+        if (!r.ok) throw new Error(d.error || ('Greška ' + r.status));
+        return d;
+      });
+    });
+  }
+
+  function showLogin() { $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('pw').focus(); }
+  function showApp() { $('login').classList.add('hidden'); $('app').classList.remove('hidden'); route(); }
+
+  $('loginForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    $('loginBtn').disabled = true; $('loginErr').classList.add('hidden');
+    api('POST', '/login', { password: $('pw').value }).then(function () { $('pw').value = ''; showApp(); })
+      .catch(function (err) { $('loginErr').textContent = err.message; $('loginErr').classList.remove('hidden'); })
+      .then(function () { $('loginBtn').disabled = false; });
+  });
+  $('logout').addEventListener('click', function () { api('POST', '/logout').then(showLogin, showLogin); });
+
+  /* ---- lista ---- */
+  function renderChips(counts) {
+    var map = {}; var all = 0;
+    (counts || []).forEach(function (c) { map[c.status] = c.n; all += c.n; });
+    var html = '<button class="chip' + (filter === '' ? ' on' : '') + '" data-s="">Sve (' + all + ')</button>';
+    ORDER.forEach(function (s) { html += '<button class="chip' + (filter === s ? ' on' : '') + '" data-s="' + s + '">' + esc(STATUS[s]) + ' (' + (map[s] || 0) + ')</button>'; });
+    $('chips').innerHTML = html;
+  }
+  $('chips').addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (!b) return; filter = b.getAttribute('data-s'); loadList(true); });
+  var qTimer; $('q').addEventListener('input', function () { clearTimeout(qTimer); qTimer = setTimeout(function () { loadList(true); }, 300); });
+  $('refresh').addEventListener('click', function () { loadList(true); });
+  $('more').addEventListener('click', function () { page++; loadList(false); });
+
+  function loadList(reset) {
+    if (reset) { page = 0; rows = []; }
+    var qs = '?page=' + page + (filter ? '&status=' + filter : '') + ($('q').value.trim() ? '&q=' + encodeURIComponent($('q').value.trim()) : '');
+    return api('GET', '/orders' + qs).then(function (d) {
+      rows = rows.concat(d.orders);
+      renderChips(d.counts);
+      $('storage').textContent = 'Fotografije zauzimaju ' + size(d.storageBytes);
+      $('empty').classList.toggle('hidden', rows.length > 0);
+      $('more').classList.toggle('hidden', !d.more);
+      $('list').innerHTML = rows.map(function (o) {
+        var cover = o.cover_id ? ' style="background-image:url(\'' + purl(o.cover_id, 'thumb') + '\')"' : '';
+        return '<button class="row" data-id="' + o.id + '">' +
+          '<span class="cover"' + cover + '></span>' +
+          '<span class="main"><b>' + esc(o.customer_name) + '</b>' +
+          '<span class="p">' + esc(o.phone) + ' · ' + esc(o.order_no) + '</span>' +
+          '<span class="p">' + esc(o.products || '') + '</span></span>' +
+          '<span class="side">' + badge(o.status) + '<span class="date">' + esc(date(o.created_at)) + '</span>' +
+          '<span>' + o.photo_count + ' fot. · ' + money(o.total) + '</span></span></button>';
+      }).join('');
+    }).catch(function (e) { toast(e.message); });
+  }
+  $('list').addEventListener('click', function (e) { var r = e.target.closest('.row'); if (r) location.hash = '#/porudzbina/' + r.getAttribute('data-id'); });
+
+  /* ---- detalj ---- */
+  function loadDetail(id) {
+    var box = $('detailView');
+    box.innerHTML = '<p class="muted">Učitavanje…</p>';
+    api('GET', '/orders/' + id).then(function (d) {
+      var o = d.order;
+      var opts = ORDER.filter(function (s) { return s !== 'slanje'; }).map(function (s) { return '<option value="' + s + '"' + (o.status === s ? ' selected' : '') + '>' + esc(STATUS[s]) + '</option>'; }).join('');
+      var received = d.photos.filter(function (p) { return p.status === 'primljeno'; });
+      var html = '<a href="#/" class="backlink btn">← Sve porudžbine</a>' +
+        '<div class="grid2">' +
+        '<div class="card"><h2 style="font-size:24px">' + esc(o.order_no) + '</h2><p class="muted" style="margin:4px 0 12px">' + esc(date(o.created_at)) + '</p>' +
+        '<dl class="kv"><div><dt>Kupac</dt><dd>' + esc(o.customer_name) + '</dd></div>' +
+        '<div><dt>Telefon</dt><dd><a href="tel:' + esc(o.phone.replace(/[^0-9+]/g, '')) + '">' + esc(o.phone) + '</a></dd></div>' +
+        (o.note ? '<div><dt>Napomena</dt><dd style="font-weight:600;white-space:pre-wrap">' + esc(o.note) + '</dd></div>' : '') +
+        '<div><dt>Fotografije</dt><dd>' + o.photo_count + ' (' + size(o.total_bytes) + ')' + (o.photos_deleted ? ' — obrisane' : '') + '</dd></div>' +
+        '<div><dt>Ukupno</dt><dd class="total">' + money(o.total) + '</dd></div></dl></div>' +
+        '<div class="card" style="display:flex;flex-direction:column;gap:12px"><div>Trenutni status: ' + badge(o.status) + '</div>' +
+        '<label>Promeni status<select id="st">' + opts + '</select></label>' +
+        '<button class="btn green" id="saveSt">Sačuvaj status</button>' +
+        (received.length ? '<button class="btn primary" id="dlAll">Preuzmi sve fotografije (' + received.length + ')</button>' : '') +
+        (received.length ? '<button class="btn danger" id="delPh">Obriši fotografije ove porudžbine</button>' : '') +
+        '</div></div>';
+
+      d.items.forEach(function (it) {
+        var ph = d.photos.filter(function (p) { return p.item_id === it.id; });
+        var groups = [];
+        ph.forEach(function (p) { var g = groups.filter(function (x) { return x.label === p.group_label; })[0]; if (!g) { g = { label: p.group_label, list: [] }; groups.push(g); } g.list.push(p); });
+        html += '<div class="card item"><h3>' + esc(it.title) + (it.qty > 1 ? ' ×' + it.qty : '') + '</h3>' +
+          '<p class="opts">' + esc((it.options || []).join(' · ')) + (it.options && it.options.length ? ' · ' : '') + money(it.unit_price) + (it.qty > 1 ? ' × ' + it.qty + ' = ' + money(it.line_total) : '') + '</p>';
+        if (!groups.length) html += '<p class="muted" style="margin:10px 0 0">Bez fotografija.</p>';
+        groups.forEach(function (g) {
+          var copies = g.list.reduce(function (a, p) { return a + p.copies; }, 0);
+          html += '<div class="group"><div class="gh"><b>' + esc(g.label) + ' — ' + g.list.length + ' fot. (' + copies + ' kopija)</b>' +
+            '<button class="btn small" data-dlgroup="' + esc(g.list.filter(function (p) { return p.status === 'primljeno'; }).map(function (p) { return p.id; }).join(',')) + '">Preuzmi grupu</button></div><div class="photos">';
+          g.list.forEach(function (p) {
+            var ok = p.status === 'primljeno';
+            html += '<div class="ph">' +
+              (ok ? '<a class="img" href="' + purl(p.id, 'file') + '" target="_blank" rel="noopener" title="Otvori original" style="background-image:url(\'' + purl(p.id, 'thumb') + '\')"></a>'
+                  : '<span class="img" style="display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;background:var(--tint);font-size:12px;color:var(--muted)">' + (p.status === 'obrisano' ? 'Obrisano' : 'Nije stiglo') + '</span>') +
+              '<div class="meta"><span class="n" title="' + esc(p.original_name) + '">' + esc(p.original_name) + '</span>' +
+              '<span class="acts"><span class="copies">' + p.copies + '×</span><span class="muted">' + size(p.size) + '</span></span>' +
+              (ok ? '<a class="btn small" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="' + purl(p.id, 'file', true) + '" download="' + esc(p.original_name) + '">Preuzmi</a>' : '') +
+              '</div></div>';
+          });
+          html += '</div></div>';
+        });
+        html += '</div>';
+      });
+
+      html += '<div class="card item"><h3 style="font-size:18px">Istorija statusa</h3><ul style="margin:8px 0 0;padding-left:18px">' +
+        d.log.map(function (l) { return '<li>' + esc(date(l.at)) + ' — ' + esc(STATUS[l.to_status] || l.to_status) + '</li>'; }).join('') + '</ul></div>';
+      box.innerHTML = html;
+
+      $('saveSt').addEventListener('click', function () {
+        var b = this; b.disabled = true;
+        api('PATCH', '/orders/' + o.id, { status: $('st').value }).then(function () { toast('Status je sačuvan'); loadDetail(o.id); }, function (e) { toast(e.message); b.disabled = false; });
+      });
+      if ($('dlAll')) $('dlAll').addEventListener('click', function () { downloadMany(received.map(function (p) { return p.id; })); });
+      if ($('delPh')) $('delPh').addEventListener('click', function () {
+        var typed = prompt('Fotografije se trajno brišu iz skladišta. Podaci o porudžbini ostaju.\n\nZa potvrdu upišite broj porudžbine: ' + o.order_no);
+        if (typed !== o.order_no) { if (typed !== null) toast('Broj nije tačan — ništa nije obrisano.'); return; }
+        api('DELETE', '/orders/' + o.id + '/photos').then(function (r) { toast('Obrisano fotografija: ' + r.deleted); loadDetail(o.id); }, function (e) { toast(e.message); });
+      });
+      box.querySelectorAll('[data-dlgroup]').forEach(function (b) {
+        b.addEventListener('click', function () { var ids = b.getAttribute('data-dlgroup').split(',').filter(Boolean); if (ids.length) downloadMany(ids); });
+      });
+    }).catch(function (e) { box.innerHTML = '<a href="#/" class="backlink btn">← Sve porudžbine</a><p class="err">' + esc(e.message) + '</p>'; });
+  }
+
+  // preuzimanje jedne po jedne — svaki fajl ide direktno u Preuzimanja, bez opterećenja memorije
+  function downloadMany(ids) {
+    if (PREVIEW) { toast('Pregled: preuzimanje ' + ids.length + ' fotografija je ovde samo simulirano.'); return; }
+    if (ids.length > 1) toast('Preuzimanje ' + ids.length + ' fotografija… Ako pregledač pita, dozvolite više preuzimanja.');
+    var i = 0;
+    (function next() {
+      if (i >= ids.length) return;
+      var f = document.createElement('iframe');
+      f.style.display = 'none';
+      f.src = purl(ids[i++], 'file', true);
+      document.body.appendChild(f);
+      setTimeout(function () { f.remove(); }, 60000);
+      setTimeout(next, 700);
+    })();
+  }
+
+  function route() {
+    var m = location.hash.match(/^#\/porudzbina\/(\d+)/);
+    $('listView').classList.toggle('hidden', !!m);
+    $('detailView').classList.toggle('hidden', !m);
+    if (m) { window.scrollTo(0, 0); loadDetail(m[1]); } else loadList(true);
+  }
+  window.addEventListener('hashchange', function () { if (!$('app').classList.contains('hidden')) route(); });
+
+  api('GET', '/me').then(showApp, showLogin);
+})();
+</script>
+</body>
+</html>
