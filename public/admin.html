@@ -125,22 +125,45 @@ dl{margin:0}
   function badge(s) { return '<span class="badge s-' + esc(s) + '">' + esc(STATUS[s] || s) + '</span>'; }
   function toast(t) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2500); }
 
-  var PREVIEW = window.IM_PREVIEW || null; // samo za vizuelni pregled van Cloudflare-a
-  function purl(id, kind, dl) { return PREVIEW ? PREVIEW.photoUrl(id, kind) : '/admin/api/photos/' + id + '/' + kind + (dl ? '?dl=1' : ''); }
+
+  var PREVIEW = window.IM_PREVIEW || null;
+
+  var API_BASE = 'https://ivanamedjesi.ivanamedjesiapp.workers.dev/admin/api';
+
+  function purl(id, kind, dl) {
+    return PREVIEW
+      ? PREVIEW.photoUrl(id, kind)
+      : API_BASE + '/photos/' + id + '/' + kind + (dl ? '?dl=1' : '');
+  }
+
   function api(method, path, body) {
-    if (PREVIEW) return PREVIEW.api(method, path, body).catch(function (e) { if (e.status === 401 && path !== '/login') showLogin(); throw e; });
-    return fetch('/admin/api' + path, {
-      method: method, credentials: 'same-origin',
-      headers: Object.assign({ 'X-Requested-With': 'admin' }, body ? { 'Content-Type': 'application/json' } : {}),
+    if (PREVIEW) {
+      return PREVIEW.api(method, path, body).catch(function (e) {
+        if (e.status === 401 && path !== '/login') showLogin();
+        throw e;
+      });
+    }
+
+    return fetch(API_BASE + path, {
+      method: method,
+      credentials: 'include',
+      headers: Object.assign(
+        { 'X-Requested-With': 'admin' },
+        body ? { 'Content-Type': 'application/json' } : {}
+      ),
       body: body ? JSON.stringify(body) : undefined
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
-        if (r.status === 401 && path !== '/login') { showLogin(); throw new Error(d.error || 'Potrebna je prijava.'); }
+        if (r.status === 401 && path !== '/login') {
+          showLogin();
+          throw new Error(d.error || 'Potrebna je prijava.');
+        }
         if (!r.ok) throw new Error(d.error || ('Greška ' + r.status));
         return d;
       });
     });
   }
+
 
   function showLogin() { $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('pw').focus(); }
   function showApp() { $('login').classList.add('hidden'); $('app').classList.remove('hidden'); route(); }
