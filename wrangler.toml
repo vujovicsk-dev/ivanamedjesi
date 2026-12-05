@@ -2,12 +2,12 @@ name = "ivanamedjesi"
 main = "src/worker.js"
 compatibility_date = "2025-10-01"
 
-# Aplikacija za kupce (fajlovi iz foldera public/)
+# Aplikacija za kupce i admin stranica (fajlovi iz foldera public/)
 [assets]
 directory = "./public"
 binding = "ASSETS"
 
-# D1 baza "orders" — cd18a5cf-188b-4417-bdd8-abce7fa4dcad (Cloudflare → Storage & Databases → D1 → orders)
+# D1 baza "orders"
 [[d1_databases]]
 binding = "DB"
 database_name = "orders"
@@ -18,15 +18,13 @@ database_id = "cd18a5cf-188b-4417-bdd8-abce7fa4dcad"
 binding = "PHOTOS"
 bucket_name = "ivanamedjesi-photos"
 
-# admin stranica se ugrađuje u Worker (nije javni fajl)
-[[rules]]
-type = "Text"
-globs = ["**/*.html"]
-fallthrough = true
+# Sajtovi kojima je dozvoljeno da pozivaju API (GitHub Pages). Više adresa odvojite zarezom.
+[vars]
+ALLOWED_ORIGINS = "https://vujovicsk-dev.github.io"
 
 [observability]
 enabled = true
 
-# Tajne se NE upisuju ovde. Postavljaju se komandama:
+# Tajne se NE upisuju ovde. Postavljaju se u Cloudflare-u (Settings -> Variables and Secrets) ili komandama:
 #   npx wrangler secret put ADMIN_PASSWORD
 #   npx wrangler secret put SESSION_SECRET
