@@ -19,7 +19,7 @@ const PHOTO_LINK_HOURS = 6;            // koliko dugo važi potpisan link za sli
 const STATUSES = ['slanje', 'nova', 'u_obradi', 'spremno', 'zavrseno', 'otkazano'];
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
     const isApi = path.startsWith('/api/') || path.startsWith('/admin/api/');
@@ -29,7 +29,7 @@ export default {
     let res;
     try {
       if (path.startsWith('/api/')) res = await publicApi(request, env, url);
-      else if (path.startsWith('/admin/api/')) res = await adminApi(request, env, url);
+      else if (path.startsWith('/admin/api/')) res = await adminApi(request, env, url, ctx);
       // sve ostalo (aplikacija, /admin -> public/admin.html) su statički fajlovi
       else res = env.ASSETS ? await env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
     } catch (e) {
@@ -126,7 +126,7 @@ async function publicApi(request, env, url) {
     if (r[2] === 'start' && m === 'POST') return uploadStart(env, photo);
     if (r[2] === 'thumb' && (m === 'PUT' || m === 'POST')) return uploadThumb(request, env, photo);
     if (r[2] === 'part' && (m === 'PUT' || m === 'POST')) return uploadPart(request, env, photo, Number(r[3]));
-    if (r[2] === 'complete' && m === 'POST') return uploadComplete(env, photo);
+    if (r[2] === 'complete' && m === 'POST') return uploadComplete(env, photo, url.searchParams.get('crc'));
   }
 
   if (m === 'POST' && (r = p.match(/^\/api\/orders\/(\d+)\/finalize$/))) {
@@ -316,7 +316,11 @@ async function uploadPart(request, env, photo, partNumber) {
   return json({ ok: true, partNumber });
 }
 
-async function uploadComplete(env, photo) {
+async function uploadComplete(env, photo, crc) {
+  // CRC32 fotografije (računa ga aplikacija pri slanju) treba za brzo pravljenje ZIP-a
+  if (crc && /^[0-9a-f]{8}$/.test(crc)) {
+    await env.DB.prepare('INSERT INTO app_photo_extra (photo_id, crc32) VALUES (?, ?) ON CONFLICT(photo_id) DO UPDATE SET crc32 = excluded.crc32').bind(photo.id, crc).run();
+  }
   if (photo.status === 'primljeno') return json({ ok: true, size: photo.size });
   const count = Math.max(1, Math.ceil(photo.size / PART_SIZE));
   const parts = JSON.parse(photo.parts || '[]');
@@ -337,7 +341,7 @@ async function uploadComplete(env, photo) {
 
 /* ---------------- admin (samo prijavljeni) ---------------- */
 
-async function adminApi(request, env, url) {
+async function adminApi(request, env, url, ctx) {
   const m = request.method;
   const p = url.pathname;
   let r;
@@ -352,16 +356,31 @@ async function adminApi(request, env, url) {
     const sig = url.searchParams.get('sig') || '';
     const signed = exp > Date.now() && /^[0-9a-f]{64}$/.test(sig) && (await safeEqual(sig, await sign(env, `photo.${id}.${kind}.${exp}`)));
     if (!signed) await requireAdmin(request, env);
-    return servePhoto(env, id, kind, url.searchParams.get('dl') === '1');
+    return servePhoto(env, ctx, id, kind, url.searchParams.get('dl') === '1');
+  }
+
+  // ZIP preuzimanje (potpisan link, jer ga otvara sam pregledač)
+  if (m === 'GET' && p === '/admin/api/zip') {
+    const order = Number(url.searchParams.get('order') || 0);
+    const item = Number(url.searchParams.get('item') || 0);
+    const group = url.searchParams.get('group') || '';
+    const exp = Number(url.searchParams.get('exp') || 0);
+    const sig = url.searchParams.get('sig') || '';
+    const ok = exp > Date.now() && /^[0-9a-f]{64}$/.test(sig) && (await safeEqual(sig, await sign(env, `zip.${order}.${item}.${group}.${exp}`)));
+    if (!ok) fail(403, 'Link za preuzimanje je istekao. Osvežite stranicu i pokušajte ponovo.');
+    return zipDownload(env, ctx, order, item, group);
   }
 
   await requireAdmin(request, env);
 
   if (m === 'GET' && p === '/admin/api/me') return json({ ok: true });
+  if (m === 'GET' && p === '/admin/api/poll') return poll(env);
+  if (m === 'GET' && (r = p.match(/^\/admin\/api\/orders\/(\d+)\/zip-link$/))) return zipLink(env, Number(r[1]), url);
   if (m === 'GET' && p === '/admin/api/orders') return listOrders(env, url);
   if (m === 'GET' && (r = p.match(/^\/admin\/api\/orders\/(\d+)$/))) return orderDetail(env, Number(r[1]));
   if (m === 'PATCH' && (r = p.match(/^\/admin\/api\/orders\/(\d+)$/))) return setStatus(request, env, Number(r[1]));
   if (m === 'DELETE' && (r = p.match(/^\/admin\/api\/orders\/(\d+)\/photos$/))) return deletePhotos(env, Number(r[1]));
+  if (m === 'DELETE' && (r = p.match(/^\/admin\/api\/orders\/(\d+)$/))) return deleteOrder(env, Number(r[1]));
   return json({ error: 'Nepostojeća adresa.' }, 404);
 }
 
@@ -416,7 +435,7 @@ async function listOrders(env, url) {
   const status = url.searchParams.get('status') || '';
   const q = (url.searchParams.get('q') || '').trim().slice(0, 80);
   const page = Math.max(0, Number(url.searchParams.get('page') || 0) | 0);
-  const where = [], binds = [];
+  const where = ["o.status != 'slanje'"], binds = [];
   if (status && STATUSES.includes(status)) { where.push('o.status = ?'); binds.push(status); }
   if (q) { where.push('(o.customer_name LIKE ? OR o.phone LIKE ? OR o.order_no LIKE ?)'); binds.push('%' + q + '%', '%' + q + '%', '%' + q + '%'); }
   const sql = `SELECT o.id, o.order_no, o.created_at, o.customer_name, o.phone, o.status, o.total, o.photo_count, o.total_bytes, o.photos_deleted,
@@ -427,7 +446,7 @@ async function listOrders(env, url) {
   const res = await env.DB.prepare(sql).bind(...binds, page * 50).all();
   const rows = (res.results || []).slice(0, 50);
   for (const o of rows) o.cover = o.cover_id ? (await photoLinks(env, o.cover_id)).thumbUrl : null;
-  const counts = await env.DB.prepare('SELECT status, COUNT(*) AS n FROM app_orders GROUP BY status').all();
+  const counts = await env.DB.prepare("SELECT status, COUNT(*) AS n FROM app_orders WHERE status != 'slanje' GROUP BY status").all();
   const storage = await env.DB.prepare("SELECT COALESCE(SUM(size), 0) AS bytes FROM app_photos WHERE status = 'primljeno'").first();
   return json({ orders: rows, more: (res.results || []).length > 50, counts: counts.results || [], storageBytes: storage.bytes });
 }
@@ -437,7 +456,7 @@ async function orderDetail(env, id) {
   if (!order) fail(404, 'Porudžbina ne postoji.');
   delete order.upload_token_hash;
   const items = (await env.DB.prepare('SELECT * FROM app_order_items WHERE order_id = ? ORDER BY position').bind(id).all()).results || [];
-  const photos = (await env.DB.prepare('SELECT id, item_id, group_label, position, original_name, mime, size, copies, status FROM app_photos WHERE order_id = ? ORDER BY item_id, position').bind(id).all()).results || [];
+  const photos = (await env.DB.prepare('SELECT p.id, p.item_id, p.group_label, p.position, p.original_name, p.mime, p.size, p.copies, p.status, x.downloaded_at FROM app_photos p LEFT JOIN app_photo_extra x ON x.photo_id = p.id WHERE p.order_id = ? ORDER BY p.item_id, p.position').bind(id).all()).results || [];
   const log = (await env.DB.prepare('SELECT from_status, to_status, at FROM app_status_log WHERE order_id = ? ORDER BY id').bind(id).all()).results || [];
   items.forEach((it) => { try { it.options = JSON.parse(it.options); } catch { it.options = []; } });
   for (const ph of photos) if (ph.status === 'primljeno') Object.assign(ph, await photoLinks(env, ph.id));
@@ -474,7 +493,7 @@ async function deletePhotos(env, id) {
   return json({ ok: true, deleted: photos.length });
 }
 
-async function servePhoto(env, id, kind, download) {
+async function servePhoto(env, ctx, id, kind, download) {
   const ph = await env.DB.prepare('SELECT * FROM app_photos WHERE id = ?').bind(id).first();
   if (!ph || ph.status !== 'primljeno') fail(404, 'Fotografija nije dostupna.');
   let obj = kind === 'thumb' && ph.thumb_key ? await env.PHOTOS.get(ph.thumb_key) : null;
@@ -488,5 +507,250 @@ async function servePhoto(env, id, kind, download) {
     'Content-Disposition': `${download ? 'attachment' : 'inline'}; filename="${slug(name)}"; filename*=UTF-8''${encodeURIComponent(name)}`,
     'Content-Length': String(obj.size)
   };
+  if (download && kind === 'file') {
+    const job = markDownloaded(env, ph.order_id, [ph.id]);
+    if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
+  }
   return new Response(obj.body, { headers });
+}
+
+/* ---------------- automatski statusi ---------------- */
+
+// Preuzimanje fotografija: Nova -> U obradi; kad su preuzete sve fotografije -> Završeno
+async function markDownloaded(env, orderId, photoIds) {
+  const t = now();
+  const stmts = photoIds.map((pid) => env.DB.prepare(
+    'INSERT INTO app_photo_extra (photo_id, downloaded_at) VALUES (?, ?) ON CONFLICT(photo_id) DO UPDATE SET downloaded_at = COALESCE(downloaded_at, excluded.downloaded_at)'
+  ).bind(pid, t));
+  for (let i = 0; i < stmts.length; i += 80) await env.DB.batch(stmts.slice(i, i + 80));
+  const order = await env.DB.prepare('SELECT status FROM app_orders WHERE id = ?').bind(orderId).first();
+  if (!order || order.status === 'slanje' || order.status === 'zavrseno' || order.status === 'otkazano') return;
+  const left = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM app_photos p LEFT JOIN app_photo_extra x ON x.photo_id = p.id WHERE p.order_id = ? AND p.status = 'primljeno' AND x.downloaded_at IS NULL"
+  ).bind(orderId).first();
+  const to = left.n === 0 ? 'zavrseno' : 'u_obradi';
+  if (to === order.status) return;
+  await env.DB.batch([
+    env.DB.prepare('UPDATE app_orders SET status = ?, updated_at = ? WHERE id = ? AND status = ?').bind(to, t, orderId, order.status),
+    env.DB.prepare('INSERT INTO app_status_log (order_id, from_status, to_status, at) VALUES (?, ?, ?, ?)').bind(orderId, order.status, to, t)
+  ]);
+}
+
+// Admin proverava nove porudžbine (za zvuk)
+async function poll(env) {
+  const r = await env.DB.prepare("SELECT id, order_no, customer_name FROM app_orders WHERE status != 'slanje' ORDER BY id DESC LIMIT 30").all();
+  const c = await env.DB.prepare("SELECT COUNT(*) AS n FROM app_orders WHERE status = 'nova'").first();
+  return json({ latest: r.results || [], nova: c.n });
+}
+
+/* ---------------- ZIP preuzimanje ---------------- */
+
+function cleanName(s) {
+  return String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'fotografije';
+}
+function itemShortName(it) {
+  const m = String(it.title).match(/„(.+)“/);
+  if (it.kind === 'package') return m ? m[1] : it.title;
+  let opts = [];
+  try { opts = JSON.parse(it.options || '[]'); } catch {}
+  const vals = opts.map((o) => String(o).split(': ').pop());
+  return [it.title].concat(vals).join(' ');
+}
+
+async function zipLink(env, orderId, url) {
+  const item = Number(url.searchParams.get('item') || 0);
+  const group = url.searchParams.get('group') || '';
+  const exp = Date.now() + 2 * 3600 * 1000;
+  const sig = await sign(env, `zip.${orderId}.${item}.${group}.${exp}`);
+  const q = new URLSearchParams({ order: String(orderId), item: String(item), group, exp: String(exp), sig });
+  return json({ url: '/admin/api/zip?' + q.toString() });
+}
+
+let CRC_TABLE = null;
+function crc32(buf, crc = 0) {
+  if (!CRC_TABLE) {
+    CRC_TABLE = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC_TABLE[n] = c >>> 0; }
+  }
+  const b = new Uint8Array(buf);
+  let c = (crc ^ 0xFFFFFFFF) >>> 0;
+  for (let i = 0; i < b.length; i++) c = CRC_TABLE[(c ^ b[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+async function zipDownload(env, ctx, orderId, itemId, group) {
+  const order = await env.DB.prepare('SELECT id, order_no, customer_name, created_at FROM app_orders WHERE id = ?').bind(orderId).first();
+  if (!order) fail(404, 'Porudžbina ne postoji.');
+  const items = (await env.DB.prepare('SELECT id, position, kind, title, options FROM app_order_items WHERE order_id = ? ORDER BY position').bind(orderId).all()).results || [];
+  const photos = (await env.DB.prepare(
+    "SELECT p.id, p.item_id, p.group_label, p.position, p.original_name, p.size, p.copies, p.r2_key, x.crc32 FROM app_photos p LEFT JOIN app_photo_extra x ON x.photo_id = p.id WHERE p.order_id = ? AND p.status = 'primljeno' ORDER BY p.item_id, p.position"
+  ).bind(orderId).all()).results || [];
+
+  const item = itemId ? items.find((i) => i.id === itemId) : null;
+  if (itemId && !item) fail(404, 'Stavka ne postoji.');
+  let list = photos.filter((ph) => (!item || ph.item_id === item.id) && (!group || ph.group_label === group));
+  if (!list.length) fail(404, 'Nema fotografija za preuzimanje.');
+
+  // ime ZIP-a: kupac + proizvod / paket (+ deo paketa)
+  const customer = cleanName(order.customer_name);
+  let zipName;
+  if (item && group && item.kind === 'package') zipName = `${customer} - ${itemShortName(item)} - ${group}`;
+  else if (item) zipName = `${customer} - ${itemShortName(item)}`;
+  else zipName = `${customer} - porudžbina ${order.order_no}`;
+  zipName = cleanName(zipName) + '.zip';
+
+  // putanje u ZIP-u: folder po delu paketa / stavci; broj kopija u imenu fajla
+  const used = new Set();
+  const entries = list.map((ph) => {
+    const it = items.find((i) => i.id === ph.item_id);
+    let folder = '';
+    if (!item) folder = cleanName(`${String(it.position).padStart(2, '0')} ${itemShortName(it)}`) + '/' + (it.kind === 'package' ? cleanName(ph.group_label) + '/' : '');
+    else if (!group && it.kind === 'package') folder = cleanName(ph.group_label) + '/';
+    let base = cleanName(ph.original_name);
+    if (ph.copies > 1) base = `${ph.copies}x - ${base}`;
+    let path = folder + base, n = 2;
+    while (used.has(path.toLowerCase())) { const dot = base.lastIndexOf('.'); path = folder + (dot > 0 ? `${base.slice(0, dot)} (${n})${base.slice(dot)}` : `${base} (${n})`); n++; }
+    used.add(path.toLowerCase());
+    return { id: ph.id, path, size: ph.size, key: ph.r2_key, crc: ph.crc32 ? parseInt(ph.crc32, 16) >>> 0 : null };
+  });
+
+  // fotografije bez sačuvanog CRC-a (starije porudžbine): izračunaj jednom i sačuvaj
+  for (const e of entries) {
+    if (e.crc !== null) continue;
+    const obj = await env.PHOTOS.get(e.key);
+    if (!obj) fail(404, 'Fotografija nije pronađena u skladištu.');
+    e.crc = crc32(await obj.arrayBuffer());
+    await env.DB.prepare('INSERT INTO app_photo_extra (photo_id, crc32) VALUES (?, ?) ON CONFLICT(photo_id) DO UPDATE SET crc32 = excluded.crc32').bind(e.id, e.crc.toString(16).padStart(8, '0')).run();
+  }
+
+  const zip = buildZipPlan(entries, env.ZIP_FORCE64 === '1');
+  const { readable, writable } = new FixedLengthStream(zip.total);
+  const pump = (async () => {
+    let writer = writable.getWriter();
+    try {
+      for (let i = 0; i < entries.length; i++) {
+        await writer.write(zip.local[i]);
+        const obj = await env.PHOTOS.get(entries[i].key);
+        if (!obj || obj.size !== entries[i].size) throw new Error('missing ' + entries[i].key);
+        writer.releaseLock();
+        await obj.body.pipeTo(writable, { preventClose: true });
+        writer = writable.getWriter();
+      }
+      await writer.write(zip.tail);
+      await writer.close();
+      await markDownloaded(env, orderId, entries.map((e) => e.id));
+    } catch (e) {
+      console.error('zip', e && e.stack || e);
+      try { await writer.abort(e); } catch {}
+    }
+  })();
+  ctx.waitUntil(pump);
+  const ascii = zipName.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'dj').replace(/Đ/g, 'Dj').replace(/[^\x20-\x7e]/g, '_').replace(/"/g, '');
+  return new Response(readable, {
+    headers: {
+      'Content-Type': 'application/zip',
+      'Content-Length': String(zip.total),
+      'Content-Disposition': `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(zipName)}`,
+      'Cache-Control': 'no-store'
+    }
+  });
+}
+
+// Plan ZIP arhive bez sažimanja (store); ZIP64 se uključuje automatski za velike arhive
+function buildZipPlan(entries, force64) {
+  const d = new Date();
+  const dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const dosDate = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  const MAX32 = 0xFFFFFFFF;
+  const local = [], central = [];
+  let offset = 0;
+  for (const e of entries) {
+    const name = enc.encode(e.path);
+    const big = force64 || e.size >= MAX32 || offset >= MAX32;
+    const lh = new DataView(new ArrayBuffer(30 + name.length + (big ? 20 : 0)));
+    lh.setUint32(0, 0x04034b50, true);
+    lh.setUint16(4, big ? 45 : 20, true);
+    lh.setUint16(6, 0x0800, true);
+    lh.setUint16(8, 0, true);
+    lh.setUint16(10, dosTime, true);
+    lh.setUint16(12, dosDate, true);
+    lh.setUint32(14, e.crc, true);
+    lh.setUint32(18, big ? MAX32 : e.size, true);
+    lh.setUint32(22, big ? MAX32 : e.size, true);
+    lh.setUint16(26, name.length, true);
+    lh.setUint16(28, big ? 20 : 0, true);
+    new Uint8Array(lh.buffer).set(name, 30);
+    if (big) {
+      const x = 30 + name.length;
+      lh.setUint16(x, 0x0001, true); lh.setUint16(x + 2, 16, true);
+      lh.setBigUint64(x + 4, BigInt(e.size), true); lh.setBigUint64(x + 12, BigInt(e.size), true);
+    }
+    local.push(new Uint8Array(lh.buffer));
+
+    const extraLen = big ? 4 + 24 : 0;
+    const ch = new DataView(new ArrayBuffer(46 + name.length + extraLen));
+    ch.setUint32(0, 0x02014b50, true);
+    ch.setUint16(4, 45, true);
+    ch.setUint16(6, big ? 45 : 20, true);
+    ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, 0, true);
+    ch.setUint16(12, dosTime, true);
+    ch.setUint16(14, dosDate, true);
+    ch.setUint32(16, e.crc, true);
+    ch.setUint32(20, big ? MAX32 : e.size, true);
+    ch.setUint32(24, big ? MAX32 : e.size, true);
+    ch.setUint16(28, name.length, true);
+    ch.setUint16(30, extraLen, true);
+    ch.setUint32(42, big ? MAX32 : offset, true);
+    new Uint8Array(ch.buffer).set(name, 46);
+    if (big) {
+      const x = 46 + name.length;
+      ch.setUint16(x, 0x0001, true); ch.setUint16(x + 2, 24, true);
+      ch.setBigUint64(x + 4, BigInt(e.size), true); ch.setBigUint64(x + 12, BigInt(e.size), true); ch.setBigUint64(x + 20, BigInt(offset), true);
+    }
+    central.push(new Uint8Array(ch.buffer));
+    offset += local[local.length - 1].length + e.size;
+  }
+  const cdOffset = offset;
+  const cdSize = central.reduce((a, c) => a + c.length, 0);
+  const need64 = force64 || cdOffset >= MAX32 || cdSize >= MAX32 || entries.length >= 0xFFFF || local.some((l) => l.length > 30 && new DataView(l.buffer).getUint32(18, true) === MAX32);
+  const parts = central.slice();
+  if (need64) {
+    const z = new DataView(new ArrayBuffer(56 + 20));
+    z.setUint32(0, 0x06064b50, true);
+    z.setBigUint64(4, 44n, true);
+    z.setUint16(12, 45, true); z.setUint16(14, 45, true);
+    z.setUint32(16, 0, true); z.setUint32(20, 0, true);
+    z.setBigUint64(24, BigInt(entries.length), true); z.setBigUint64(32, BigInt(entries.length), true);
+    z.setBigUint64(40, BigInt(cdSize), true); z.setBigUint64(48, BigInt(cdOffset), true);
+    z.setUint32(56, 0x07064b50, true); z.setUint32(60, 0, true);
+    z.setBigUint64(64, BigInt(cdOffset + cdSize), true); z.setUint32(72, 1, true);
+    parts.push(new Uint8Array(z.buffer));
+  }
+  const eocd = new DataView(new ArrayBuffer(22));
+  eocd.setUint32(0, 0x06054b50, true);
+  eocd.setUint16(8, need64 ? 0xFFFF : entries.length, true);
+  eocd.setUint16(10, need64 ? 0xFFFF : entries.length, true);
+  eocd.setUint32(12, need64 ? MAX32 : cdSize, true);
+  eocd.setUint32(16, need64 ? MAX32 : cdOffset, true);
+  parts.push(new Uint8Array(eocd.buffer));
+  const tailLen = parts.reduce((a, p) => a + p.length, 0);
+  const tail = new Uint8Array(tailLen);
+  let k = 0; for (const p of parts) { tail.set(p, k); k += p.length; }
+  return { local, tail, total: cdOffset + tailLen };
+}
+
+// Brisanje cele porudžbine: fotografije iz R2 i svi zapisi iz D1
+async function deleteOrder(env, id) {
+  const order = await env.DB.prepare('SELECT id FROM app_orders WHERE id = ?').bind(id).first();
+  if (!order) fail(404, 'Porudžbina ne postoji.');
+  await deletePhotos(env, id);
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM app_photo_extra WHERE photo_id IN (SELECT id FROM app_photos WHERE order_id = ?)').bind(id),
+    env.DB.prepare('DELETE FROM app_photos WHERE order_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM app_order_items WHERE order_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM app_status_log WHERE order_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM app_orders WHERE id = ?').bind(id)
+  ]);
+  return json({ ok: true });
 }
