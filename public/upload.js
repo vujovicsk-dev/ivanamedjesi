@@ -8,7 +8,7 @@
 
   var PART_SIZE = 8 * 1024 * 1024;
   var MAX_FILE = 50 * 1024 * 1024;
-  var API = './api';
+  var API = 'https://ivanamedjesi.ivanamedjesiapp.workers.dev/api';
 
   function http(method, url, opts) {
     opts = opts || {};
