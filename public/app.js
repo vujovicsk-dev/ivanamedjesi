@@ -117,7 +117,7 @@ class Component extends DCLogic {
         img: p.img || '', hasImg: !!p.img, noImg: !p.img,
         fromPrice: p.prices ? 'od ' + p.prices[0] + ' RSD' : 'od [CENA] RSD',
         isPhoto: p.ic === 'photo', isCal: p.ic === 'cal', isMag: p.ic === 'mag', isKey: p.ic === 'key', isBook: p.ic === 'book', isCanvas: p.ic === 'canvas',
-        open: function () { self.setState({ screen: 'product', pid: p.id, o1: 0, o2: 0, qty: 1, pFiles: [] }); }
+        open: function () { self.setState({ screen: 'product', pid: p.id, o1: 0, o2: 0, qty: 1, pFiles: [], pErr: false }); }
       });
     });
     var cur = products.filter(function (p) { return p.id === s.pid; })[0] || products[0];
@@ -199,6 +199,8 @@ class Component extends DCLogic {
     };
     var pTotal = self.total(s.pFiles);
     var calProduct = cur.id === 'kal';
+    // magneti, privesci i foto na platnu: količina = ukupan broj kopija fotografija
+    var perPhoto = ['mag', 'priv', 'plat'].indexOf(cur.id) >= 0;
     var savePFiles = function (l) { self.setState({ pFiles: l }); };
 
     var cartItems = s.cart.map(function (c) {
@@ -206,6 +208,8 @@ class Component extends DCLogic {
         self.setState({ cart: s.cart.map(function (x) { return x.key === c.key ? Object.assign({}, x, { qty: q }) : x; }) });
       };
       return Object.assign({}, c, {
+        adjustable: !(c.meta && c.meta.perPhoto),
+        fixedText: c.qty + ' kom',
         inc: function () { upd(c.qty + 1); },
         dec: function () { upd(Math.max(1, c.qty - 1)); },
         remove: function () { self.setState({ cart: s.cart.filter(function (x) { return x.key !== c.key; }) }); }
@@ -241,7 +245,11 @@ class Component extends DCLogic {
       o1s: this.pills(cur.o1.map(function (t, i) { return cur.prices ? t + ' · ' + cur.prices[i] + ' RSD' : t; }), s.o1, 'o1'),
       o2s: this.pills(cur.o2, s.o2, 'o2'), hasO2: cur.o2.length > 0,
       hasO1: cur.o1.length > 0,
-      priceText: cur.prices ? unit + ' RSD po komadu · ukupno ' + (unit * s.qty) + ' RSD' : 'od [CENA] RSD',
+      priceText: !cur.prices ? 'od [CENA] RSD' : (perPhoto
+        ? unit + ' RSD po komadu' + (pTotal ? ' · ' + pTotal + ' kom · ukupno ' + (unit * pTotal) + ' RSD' : '')
+        : unit + ' RSD po komadu · ukupno ' + (unit * s.qty) + ' RSD'),
+      showQty: !perPhoto,
+      pErr: !!s.pErr,
       qty: s.qty,
       inc: function () { self.setState({ qty: s.qty + 1 }); },
       dec: function () { self.setState({ qty: Math.max(1, s.qty - 1) }); },
@@ -250,6 +258,7 @@ class Component extends DCLogic {
         var picked = e && e.target && e.target.files ? Array.prototype.slice.call(e.target.files) : [];
         try { e.target.value = ''; } catch (err) {}
         if (calProduct) { if (picked.length) savePFiles(self.addFiles([], picked.slice(-1)).map(function (x) { x.copies = 1; return x; })); return; }
+        if (s.pErr) self.setState({ pErr: false });
         savePFiles(self.addFiles(s.pFiles, picked));
       },
       pFileItems: self.fileItems(s.pFiles, savePFiles, calProduct ? 1 : 0), hasPFiles: (s.pFiles || []).length > 0,
@@ -261,7 +270,9 @@ class Component extends DCLogic {
         var d = parts.join(' · ');
         if (cur.o2.length) d += ' · ' + cur.o2Label + ': ' + cur.o2[s.o2];
         if (pTotal) d += ' · ' + pTotal + ' ' + self.plural(pTotal).split(' ')[0];
-        push({ title: cur.name, details: d, qty: s.qty, meta: { kind: 'product', title: cur.name, productId: cur.id, o1: s.o1, o2: s.o2, photos: s.pFiles || [] } });
+        if (perPhoto && !pTotal) { self.setState({ pErr: true }); return; }
+        if (perPhoto) d = parts.join(' · ') + ' · ' + pTotal + ' kom';
+        push({ title: cur.name, details: d, qty: perPhoto ? pTotal : s.qty, meta: { kind: 'product', title: cur.name, productId: cur.id, o1: s.o1, o2: s.o2, perPhoto: perPhoto, photos: s.pFiles || [] } });
       },
       packages: packages,
       cartItems: cartItems, cartCount: cartCount, hasCart: cartCount > 0, cartEmpty: cartCount === 0,

@@ -224,6 +224,7 @@ html,body{height:100%;background:#EFE6D9}
         </fieldset>
         </sc-if>
 
+        <sc-if value="{{ showQty }}" hint-placeholder-val="{{ true }}">
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #FFFFFF; border: 1px solid #E6DACB; border-radius: 16px; padding: 10px 12px 10px 16px">
           <span style="font-weight: 800; font-size: 14px">Količina</span>
           <div style="display: flex; align-items: center; gap: 6px">
@@ -232,6 +233,11 @@ html,body{height:100%;background:#EFE6D9}
             <button onClick="{{ inc }}" aria-label="Povećaj količinu" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid #E6DACB; background: #F8F3EC; font-size: 20px; font-weight: 700; color: #2B1D14; cursor: pointer">+</button>
           </div>
         </div>
+        </sc-if>
+
+        <sc-if value="{{ pErr }}" hint-placeholder-val="{{ false }}">
+          <p role="alert" style="margin: 0; font-size: 14px; font-weight: 700; color: #6B1C2A">Izaberite bar jednu fotografiju.</p>
+        </sc-if>
 
         <button onClick="{{ addProduct }}" style="min-height: 52px; border-radius: 16px; border: none; background: #1E3B2C; color: #FFFFFF; font-weight: 800; font-size: 16px; cursor: pointer">Dodaj u korpu</button>
       </div>
@@ -421,11 +427,13 @@ html,body{height:100%;background:#EFE6D9}
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg>
                   </button>
                 </div>
+                <sc-if value="{{ it.adjustable }}" hint-placeholder-val="{{ true }}">
                 <div style="display: flex; align-items: center; gap: 6px">
                   <button onClick="{{ it.dec }}" aria-label="Smanji" style="width: 44px; height: 36px; border-radius: 10px; border: 1px solid #E6DACB; background: #F8F3EC; font-size: 18px; font-weight: 700; color: #2B1D14; cursor: pointer">−</button>
                   <span style="min-width: 28px; text-align: center; font-weight: 800">{{ it.qty }}</span>
                   <button onClick="{{ it.inc }}" aria-label="Povećaj" style="width: 44px; height: 36px; border-radius: 10px; border: 1px solid #E6DACB; background: #F8F3EC; font-size: 18px; font-weight: 700; color: #2B1D14; cursor: pointer">+</button>
                 </div>
+                </sc-if>
               </div>
             </sc-for>
           </div>
@@ -611,10 +619,10 @@ html,body{height:100%;background:#EFE6D9}
     window.dispatchEvent(new Event('im-install-ready'));
   });
 </script>
-<script src="./config.js?v=10"></script>
-<script src="./dc-lite.js?v=10"></script>
-<script src="./upload.js?v=10"></script>
-<script src="./app.js?v=10"></script>
+<script src="./config.js?v=11"></script>
+<script src="./dc-lite.js?v=11"></script>
+<script src="./upload.js?v=11"></script>
+<script src="./app.js?v=11"></script>
 <script>
   DCLite.mount(Component, document.getElementById('app'), document.getElementById('tpl'));
   if ('serviceWorker' in navigator) {
