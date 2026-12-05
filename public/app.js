@@ -181,10 +181,15 @@ class Component extends DCLogic {
             pick: function () { var u = Object.assign({}, sChoice); u[j] = ci; self.setState({ slotChoice: u }); } };
         }),
         onFiles: function (e) {
-          var picked = e && e.target && e.target.files ? Array.prototype.slice.call(e.target.files) : [];
-          try { e.target.value = ''; } catch (err) {}
-          saveList(self.addFiles(flist, picked));
-        },
+  var picked = e && e.target && e.target.files ? Array.prototype.slice.call(e.target.files) : [];
+  try { e.target.value = ''; } catch (err) {}
+
+  if (sl.label === 'Kalendar') {
+    picked = picked.slice(0, Math.max(0, 1 - flist.length));
+  }
+
+  saveList(self.addFiles(flist, picked));
+},
         files: self.fileItems(flist, saveList), hasFiles: flist.length > 0,
         summary: sl.label + (sl.choices ? ' (' + sl.choices[ch] + ')' : '') + ': ' + count + ' fot.'
       };
@@ -241,14 +246,18 @@ class Component extends DCLogic {
       qty: s.qty,
       inc: function () { self.setState({ qty: s.qty + 1 }); },
       dec: function () { self.setState({ qty: Math.max(1, s.qty - 1) }); },
-      filesText: pTotal ? pTotal + ' ' + this.plural(pTotal) : 'Nijedna fotografija nije izabrana',
+       filesText: pTotal ? pTotal + ' ' + this.plural(pTotal) : 'Nijedna fotografija nije izabrana',
       onFiles: function (e) {
         var picked = e && e.target && e.target.files ? Array.prototype.slice.call(e.target.files) : [];
         try { e.target.value = ''; } catch (err) {}
+
+        if (cur.id === 'kal') {
+          picked = picked.slice(0, Math.max(0, 1 - (s.pFiles || []).length));
+        }
+
         savePFiles(self.addFiles(s.pFiles, picked));
       },
       pFileItems: self.fileItems(s.pFiles, savePFiles), hasPFiles: (s.pFiles || []).length > 0,
-      addProduct: function () {
         var parts = [];
         if (cur.o1.length) parts.push(cur.o1Label + ': ' + cur.o1[s.o1]);
         if (cur.prices) parts.push(unit + ' RSD/kom');
