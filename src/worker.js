@@ -186,7 +186,7 @@ async function createOrder(request, env) {
   };
 
   for (const it of items) {
-    const qty = int(it.qty, 1, 999);
+    let qty = int(it.qty, 1, 999);
     if (it.kind === 'product') {
       const pr = PRODUCTS[it.productId];
       if (!pr) fail(400, 'Nepostojeći proizvod.');
@@ -197,6 +197,11 @@ async function createOrder(request, env) {
       if (pr.o1.length) options.push(pr.o1Label + ': ' + pr.o1[o1]);
       if (pr.o2.length) options.push(pr.o2Label + ': ' + pr.o2[o2]);
       const photos = checkPhotos(it.photos, pr, pr.name);
+      if (pr.perPhoto) {
+        // magneti, privesci, platno: broj komada = zbir kopija svih fotografija
+        qty = photos.reduce((a, ph) => a + ph.copies, 0);
+        if (qty < 1) fail(400, pr.name + ': izaberite bar jednu fotografiju.');
+      }
       lines.push({ kind: 'product', ref: it.productId, title: pr.name, options, qty, unit, groups: [{ label: pr.name, photos }] });
       total += unit * qty;
     } else if (it.kind === 'package') {
