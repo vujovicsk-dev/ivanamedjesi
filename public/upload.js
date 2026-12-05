@@ -15,7 +15,7 @@
   var MAX_FILE = 50 * 1024 * 1024;
   var PARALLEL = 3;
 
-  function base() { return (window.IM_API_BASE || 'https://ivanamedjesi.ivanamedjesiapp.workers.dev') + '/api'; }
+  function base() { return (window.IM_API_BASE || '') + '/api'; }
 
   function parse(xhrOrText) {
     try { return xhrOrText ? JSON.parse(xhrOrText) : null; } catch (e) { return null; }
@@ -31,7 +31,9 @@
       x.onload = function () {
         var data = parse(x.responseText);
         if (x.status >= 200 && x.status < 300) return resolve(data || {});
-        var err = new Error((data && data.error) || ('Greška servera (' + x.status + ')'));
+        var err = new Error((data && data.error) || (x.status === 405 || x.status === 404
+          ? 'Server za porudžbine nije dostupan (' + x.status + '). Proverite da li je Worker na Cloudflare-u ažuriran.'
+          : 'Greška servera (' + x.status + ')'));
         err.status = x.status;
         err.fatal = x.status >= 400 && x.status < 500 && x.status !== 408 && x.status !== 429;
         reject(err);

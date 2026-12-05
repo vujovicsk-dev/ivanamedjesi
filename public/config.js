@@ -1,10 +1,13 @@
 /*
  * config.js — adresa Cloudflare Worker-a (API).
- * Kad se aplikacija ili admin otvore sa GitHub Pages (*.github.io), svi pozivi idu na API_BASE.
- * Kad se otvore direktno sa Worker adrese, koristi se ista adresa (prazan prefiks).
+ * Porudžbine i fotografije UVEK idu na Worker, osim kad se aplikacija otvori
+ * direktno sa adrese Worker-a (ili lokalno za testiranje).
+ * Tako slanje radi i sa GitHub Pages, i sa sopstvenim domenom.
  */
 (function () {
   var API_BASE = 'https://ivanamedjesi.ivanamedjesiapp.workers.dev';
-  var remote = /\.github\.io$/i.test(location.hostname);
-  window.IM_API_BASE = remote ? API_BASE.replace(/\/+$/, '') : '';
+  var host = location.hostname.toLowerCase();
+  var apiHost = API_BASE.replace(/^https?:\/\//, '').replace(/[\/:].*$/, '').toLowerCase();
+  var same = host === apiHost || host === 'localhost' || host === '127.0.0.1' || location.port === '8787';
+  window.IM_API_BASE = same ? '' : API_BASE.replace(/\/+$/, '');
 })();
