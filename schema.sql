@@ -66,3 +66,10 @@ CREATE TABLE IF NOT EXISTS app_login_attempts (
   at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_app_login_ip ON app_login_attempts (ip, at);
+
+-- Dodatni podaci o fotografijama (CRC32 za ZIP i vreme preuzimanja). Bezbedno za ponovno pokretanje.
+CREATE TABLE IF NOT EXISTS app_photo_extra (
+  photo_id INTEGER PRIMARY KEY,
+  crc32 TEXT,
+  downloaded_at TEXT
+);
