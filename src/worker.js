@@ -28,6 +28,7 @@ export default {
 
     let res;
     try {
+      if (isApi) await ensureSchema(env);
       if (path.startsWith('/api/')) res = await publicApi(request, env, url);
       else if (path.startsWith('/admin/api/')) res = await adminApi(request, env, url, ctx);
       // sve ostalo (aplikacija, /admin -> public/admin.html) su statički fajlovi
@@ -39,6 +40,15 @@ export default {
     return isApi ? withCors(res, request, env, false) : res;
   }
 };
+
+/* ---------------- baza: nove tabele se prave same (postojeći podaci ostaju) ---------------- */
+
+let schemaReady = false;
+async function ensureSchema(env) {
+  if (schemaReady) return;
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS app_photo_extra (photo_id INTEGER PRIMARY KEY, crc32 TEXT, downloaded_at TEXT)').run();
+  schemaReady = true;
+}
 
 /* ---------------- CORS (za aplikaciju i admin na GitHub Pages) ---------------- */
 
