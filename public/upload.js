@@ -1,39 +1,67 @@
 /*
- * upload.js — slanje porudžbine i fotografija na Cloudflare Worker (/api).
- * Fotografije se šalju u delovima od 8 MB; posle prekida slanje se nastavlja
- * od poslednjeg potvrđenog dela (dok je stranica otvorena).
+ * upload.js — slanje porudžbine i fotografija na Cloudflare Worker.
+ *
+ * - Fotografije se šalju u ORIGINALU (bez smanjivanja i kompresije), u delovima od 8 MB.
+ * - Više fotografija ide istovremeno (3), delovi jedne fotografije idu redom.
+ * - Napredak se meri stvarno poslatim bajtovima.
+ * - Posle prekida, „Nastavi slanje“ nastavlja od poslednjeg dela koji je server potvrdio
+ *   (dok je stranica otvorena). Porudžbina je gotova tek kada server potvrdi sve fotografije.
+ * - Zahtevi su „jednostavni“ (bez preflight provere), pa rade brzo i sa GitHub Pages.
  */
 (function () {
   'use strict';
 
   var PART_SIZE = 8 * 1024 * 1024;
   var MAX_FILE = 50 * 1024 * 1024;
-  var API = 'https://ivanamedjesi.ivanamedjesiapp.workers.dev/api';
+  var PARALLEL = 3;
 
-  function http(method, url, opts) {
-    opts = opts || {};
-    return fetch(url, { method: method, headers: opts.headers || {}, body: opts.body }).then(function (res) {
-      return res.text().then(function (t) {
-        var data = null;
-        try { data = t ? JSON.parse(t) : null; } catch (e) {}
-        if (!res.ok) {
-          var err = new Error((data && data.error) || ('Greška servera (' + res.status + ')'));
-          err.status = res.status;
-          err.fatal = res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429;
-          throw err;
-        }
-        return data;
-      });
+  function base() { return (window.IM_API_BASE || '') + '/api'; }
+
+  function parse(xhrOrText) {
+    try { return xhrOrText ? JSON.parse(xhrOrText) : null; } catch (e) { return null; }
+  }
+
+  // jedan HTTP zahtev; onProgress dobija broj poslatih bajtova
+  function send(method, url, body, onProgress) {
+    return new Promise(function (resolve, reject) {
+      var x = new XMLHttpRequest();
+      x.open(method, url, true);
+      x.timeout = 5 * 60 * 1000;
+      if (onProgress && x.upload) x.upload.onprogress = function (e) { onProgress(e.loaded); };
+      x.onload = function () {
+        var data = parse(x.responseText);
+        if (x.status >= 200 && x.status < 300) return resolve(data || {});
+        var err = new Error((data && data.error) || ('Greška servera (' + x.status + ')'));
+        err.status = x.status;
+        err.fatal = x.status >= 400 && x.status < 500 && x.status !== 408 && x.status !== 429;
+        reject(err);
+      };
+      x.onerror = function () { var e = new Error('network'); e.network = true; reject(e); };
+      x.ontimeout = function () { var e = new Error('timeout'); e.network = true; reject(e); };
+      x.send(body == null ? null : body);
     });
   }
 
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
-  // pravi malu JPEG sličicu (do 480 px) za brz pregled u admin panelu
+  function withRetry(fn, attempts) {
+    var n = 0;
+    function go() {
+      n++;
+      return fn().catch(function (e) {
+        if (e.fatal || n >= attempts) throw e;
+        return wait(800 * n * n).then(go);
+      });
+    }
+    return go();
+  }
+
+  // mala sličica (do 480 px) samo za pregled u admin panelu; original se šalje netaknut
   function makeThumb(file) {
     if (!window.createImageBitmap) return Promise.resolve(null);
-    return createImageBitmap(file).then(function (bmp) {
-      var max = 480, r = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    var opts = { resizeWidth: 480, resizeQuality: 'medium' };
+    return createImageBitmap(file, opts).catch(function () { return createImageBitmap(file); }).then(function (bmp) {
+      var r = Math.min(1, 480 / Math.max(bmp.width, bmp.height));
       var c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(bmp.width * r));
       c.height = Math.max(1, Math.round(bmp.height * r));
@@ -43,135 +71,186 @@
     }).catch(function () { return null; });
   }
 
+  function mb(b) { return (b / 1048576).toFixed(1).replace('.', ',') + ' MB'; }
+
   function create(order, cb) {
-    // spisak fotografija istim redosledom kojim ih server vraća
     var files = [];
     var payload = {
       customer: order.customer,
       items: order.items.map(function (it) {
-        function photosOf(list) {
+        function photosOf(list, label) {
           return (list || []).map(function (p) {
-            files.push({ file: p.file, size: p.file ? p.file.size : 0 });
+            files.push({ file: p.file, size: p.file ? p.file.size : 0, label: label });
             return { name: p.name, size: p.file ? p.file.size : p.size, type: (p.file && p.file.type) || 'image/jpeg', copies: p.copies || 1 };
           });
         }
         if (it.kind === 'package') {
           return { kind: 'package', pkgIdx: it.pkgIdx, qty: it.qty, slots: (it.slots || []).map(function (list, j) {
-            return { choice: (it.choices || [])[j] || 0, photos: photosOf(list) };
+            return { choice: (it.choices || [])[j] || 0, photos: photosOf(list, (it.title || 'Paket') + ' · ' + ((it.slotLabels || [])[j] || '')) };
           }) };
         }
-        return { kind: 'product', productId: it.productId, o1: it.o1, o2: it.o2, qty: it.qty, photos: photosOf(it.photos) };
+        return { kind: 'product', productId: it.productId, o1: it.o1, o2: it.o2, qty: it.qty, photos: photosOf(it.photos, it.title || '') };
       })
     };
 
     var state = { orderId: null, orderNo: null, token: null, ids: null };
-    var totalBytes = files.reduce(function (a, f) { return a + f.size; }, 0) || 1;
-    var sentBytes = 0, filesDone = 0, running = false, lastEmit = 0;
+    var totalBytes = files.reduce(function (a, f) { return a + f.size; }, 0);
+    var doneBytes = 0;           // potvrđeni delovi
+    var live = {};               // bajtovi delova koji se upravo šalju
+    var filesDone = 0, running = false, finished = false, lastEmit = 0, current = '';
+    var wakeLock = null;
 
+    function sentBytes() {
+      var s = doneBytes;
+      for (var k in live) s += live[k];
+      return Math.min(s, totalBytes);
+    }
     function emit(phase, text, error, force) {
-      var now = Date.now();
-      if (!force && now - lastEmit < 200) return;
-      lastEmit = now;
-      var pct = phase === 'gotovo' ? 100 : Math.min(99, Math.floor(sentBytes / totalBytes * 100));
-      cb.progress({ phase: phase, pct: pct, text: text, error: error || '' });
-    }
-    function sendingText() {
-      return files.length ? 'Šaljem fotografiju ' + Math.min(filesDone + 1, files.length) + ' od ' + files.length : 'Šaljem porudžbinu…';
+      var t = Date.now();
+      if (!force && t - lastEmit < 150) return;
+      lastEmit = t;
+      var pct = phase === 'gotovo' ? 100 : (totalBytes ? Math.floor(sentBytes() / totalBytes * 100) : (phase === 'potvrda' ? 99 : 0));
+      if (phase !== 'gotovo') pct = Math.min(pct, 99);
+      var detail = files.length
+        ? mb(sentBytes()) + ' od ' + mb(totalBytes) + ' · fotografija ' + filesDone + ' od ' + files.length + ' poslato'
+        : '';
+      cb.progress({ phase: phase, pct: pct, text: text, detail: detail, current: phase === 'slanje' ? current : '', error: error || '' });
     }
 
-    function guard(e) { e.preventDefault(); e.returnValue = ''; return ''; }
+    /* --- zaštita od napuštanja stranice dok slanje traje --- */
+    function guard(e) { e.preventDefault(); e.returnValue = 'Slanje fotografija je u toku.'; return e.returnValue; }
+    function trapBack() {
+      if (!running) return;
+      try { history.pushState({ imUpload: 1 }, ''); } catch (e) {}
+      emit('slanje', 'Slanje je u toku — ne napuštajte stranicu', '', true);
+    }
     function lock(on) {
-      if (on) window.addEventListener('beforeunload', guard);
-      else window.removeEventListener('beforeunload', guard);
+      if (on) {
+        window.addEventListener('beforeunload', guard);
+        window.addEventListener('popstate', trapBack);
+        try { history.pushState({ imUpload: 1 }, ''); } catch (e) {}
+        try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; }).catch(function () {}); } catch (e) {}
+      } else {
+        window.removeEventListener('beforeunload', guard);
+        window.removeEventListener('popstate', trapBack);
+        try { if (wakeLock) wakeLock.release(); } catch (e) {}
+        wakeLock = null;
+      }
     }
+    // kad se veza vrati ili se korisnik vrati u aplikaciju, slanje se samo nastavlja
+    window.addEventListener('online', function () { if (!running && !finished && state.orderId) run(); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible' && !running && !finished && state.orderId && navigator.onLine !== false) run();
+      if (document.visibilityState === 'visible' && running && navigator.wakeLock && !wakeLock) {
+        navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; }).catch(function () {});
+      }
+    });
 
-    function auth() { return { 'X-Upload-Token': state.token }; }
+    function q() { return '?t=' + state.token; }
 
     function uploadOne(idx) {
       var f = files[idx], id = state.ids[idx];
-      var base = API + '/uploads/' + id;
-      return http('POST', base + '/start', { headers: auth() }).then(function (info) {
-        if (info.status === 'primljeno') { sentBytes += f.size; return; }
-        var done = {};
-        (info.parts || []).forEach(function (p) { done[p.partNumber] = true; });
+      var url = base() + '/uploads/' + id;
+      return withRetry(function () { return send('POST', url + '/start' + q(), null); }, 4).then(function (info) {
+        if (info.status === 'primljeno') { doneBytes += f.size; return; }
+        current = f.label;
+        var have = {};
+        (info.parts || []).forEach(function (p) { have[p.partNumber] = true; });
         var count = Math.max(1, Math.ceil(f.size / PART_SIZE));
-        Object.keys(done).forEach(function (n) {
-          var n0 = Number(n) - 1;
-          sentBytes += Math.min(PART_SIZE, f.size - n0 * PART_SIZE);
-        });
         var chain = Promise.resolve();
-        if (!info.hasThumb) {
-          chain = chain.then(function () { return makeThumb(f.file); }).then(function (blob) {
-            if (blob) return http('PUT', base + '/thumb', { headers: Object.assign({ 'Content-Type': 'image/jpeg' }, auth()), body: blob }).catch(function () {});
-          });
-        }
         for (var n = 1; n <= count; n++) {
-          if (done[n]) continue;
           (function (partNo) {
+            var start = (partNo - 1) * PART_SIZE;
+            var len = Math.min(PART_SIZE, f.size - start);
+            if (have[partNo]) { doneBytes += len; return; }
             chain = chain.then(function () {
-              var start = (partNo - 1) * PART_SIZE;
-              var blob = f.file.slice(start, Math.min(f.size, start + PART_SIZE));
-              return sendPart(base + '/part/' + partNo, blob).then(function () {
-                sentBytes += blob.size;
+              var key = id + ':' + partNo;
+              return withRetry(function () {
+                live[key] = 0;
+                return send('POST', url + '/part/' + partNo + q(), f.file.slice(start, start + len), function (loaded) {
+                  live[key] = Math.min(loaded, len);
+                  emit('slanje', sendingText());
+                });
+              }, 5).then(function () {
+                delete live[key];
+                doneBytes += len;
                 emit('slanje', sendingText());
-              });
+              }, function (e) { delete live[key]; throw e; });
             });
           })(n);
         }
-        return chain.then(function () { return http('POST', base + '/complete', { headers: auth() }); });
+        return chain
+          .then(function () { return withRetry(function () { return send('POST', url + '/complete' + q(), null); }, 4); })
+          .then(function () {
+            if (info.hasThumb) return;
+            return makeThumb(f.file).then(function (blob) {
+              if (blob) return send('POST', url + '/thumb' + q(), blob).catch(function () {});
+            });
+          });
+      }).then(function () {
+        filesDone++;
+        emit('slanje', sendingText(), '', true);
       });
     }
 
-    function sendPart(url, blob, attempt) {
-      attempt = attempt || 1;
-      return http('PUT', url, { headers: Object.assign({ 'Content-Type': 'application/octet-stream' }, auth()), body: blob }).catch(function (e) {
-        if (e.fatal || attempt >= 4) throw e;
-        return wait(1000 * attempt * attempt).then(function () { return sendPart(url, blob, attempt + 1); });
-      });
+    function sendingText() {
+      return files.length ? 'Slanje fotografija…' : 'Slanje porudžbine…';
+    }
+
+    // istovremeno do PARALLEL fotografija
+    function uploadAll() {
+      var next = 0, failed = null;
+      function worker() {
+        if (failed || next >= files.length) return Promise.resolve();
+        var idx = next++;
+        return uploadOne(idx).then(worker, function (e) { failed = failed || e; });
+      }
+      var pool = [];
+      for (var i = 0; i < Math.min(PARALLEL, files.length); i++) pool.push(worker());
+      // sačekaj da se SVA započeta slanja završe pre nego što se prijavi greška
+      return Promise.all(pool).then(function () { if (failed) throw failed; });
     }
 
     function run() {
-      if (running) return;
-      running = true;
-      lock(true);
+      if (running || finished) return;
       for (var i = 0; i < files.length; i++) {
         if (files[i].file && files[i].file.size > MAX_FILE) {
-          running = false; lock(false);
-          emit('greska', 'Greška', 'Fotografija je veća od 50 MB. Uklonite je iz porudžbine i pokušajte ponovo.', true);
+          emit('greska', 'Fotografija je prevelika', 'Fotografija „' + (files[i].file.name || '') + '“ je veća od 50 MB. Uklonite je iz korpe pa pošaljite ponovo.', true);
           return;
         }
       }
-      sentBytes = 0; filesDone = 0;
-      emit('slanje', 'Šaljem porudžbinu…', '', true);
-      var start = state.orderId ? Promise.resolve() : http('POST', API + '/orders', {
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-      }).then(function (r) {
+      running = true;
+      lock(true);
+      doneBytes = 0; live = {}; filesDone = 0;
+      emit('priprema', 'Priprema porudžbine…', '', true);
+
+      var start = state.orderId ? Promise.resolve() : withRetry(function () {
+        return send('POST', base() + '/orders', new Blob([JSON.stringify(payload)], { type: 'text/plain' }));
+      }, 3).then(function (r) {
         state.orderId = r.orderId; state.orderNo = r.orderNo; state.token = r.token; state.ids = r.photoIds;
+        if (!state.ids || state.ids.length !== files.length) throw new Error('Server nije potvrdio sve fotografije. Pokušajte ponovo.');
       });
+
       start.then(function () {
-        var chain = Promise.resolve();
-        files.forEach(function (_, idx) {
-          chain = chain.then(function () { return uploadOne(idx); }).then(function () {
-            filesDone = idx + 1;
-            emit('slanje', sendingText(), '', true);
-          });
-        });
-        return chain;
+        emit('slanje', sendingText(), '', true);
+        return uploadAll();
       }).then(function () {
-        return http('POST', API + '/orders/' + state.orderId + '/finalize', { headers: auth() });
-      }).then(function () {
-        running = false; lock(false);
+        emit('potvrda', 'Čeka se potvrda servera…', '', true);
+        return withRetry(function () { return send('POST', base() + '/orders/' + state.orderId + '/finalize' + q(), null); }, 4);
+      }).then(function (r) {
+        if (!r || !r.ok) throw new Error('Server još nije potvrdio porudžbinu. Pritisnite „Nastavi slanje“.');
+        running = false; finished = true; lock(false);
         emit('gotovo', 'Porudžbina je poslata', '', true);
-        cb.done(state.orderNo);
+        cb.done(r.orderNo || state.orderNo);
       }).catch(function (e) {
         running = false; lock(false);
         var msg = (e && e.message) || 'Greška';
-        if (!e || !e.status) msg = 'Slanje je prekinuto — proverite internet vezu pa pritisnite „Nastavi slanje“.';
+        if (!e || e.network) msg = 'Veza je prekinuta. Proverite internet pa pritisnite „Nastavi slanje“ — slanje se nastavlja od mesta gde je stalo.';
         emit('greska', 'Slanje je prekinuto', msg, true);
       });
     }
 
-    return { run: run };
+    return { run: run, isRunning: function () { return running; } };
   }
 
   window.IMUpload = { create: create };

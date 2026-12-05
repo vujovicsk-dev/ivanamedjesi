@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Admin – porudžbine</title>
-<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="icon" type="image/png" href="./favicon.png">
+<script src="./config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -80,7 +81,7 @@ dl{margin:0}
 
 <div id="login" class="login hidden">
   <form class="card" id="loginForm">
-    <div style="display:flex;align-items:center;gap:10px"><img src="/logo.png" alt="" width="46" height="46" style="border-radius:999px"><h1 style="font-size:24px">Admin prijava</h1></div>
+    <div style="display:flex;align-items:center;gap:10px"><img src="./logo.png" alt="" width="46" height="46" style="border-radius:999px"><h1 style="font-size:24px">Admin prijava</h1></div>
     <label>Lozinka<input type="password" id="pw" autocomplete="current-password" required></label>
     <p class="err hidden" id="loginErr" role="alert"></p>
     <button class="btn primary" type="submit" id="loginBtn">Prijavi se</button>
@@ -89,7 +90,7 @@ dl{margin:0}
 
 <div id="app" class="hidden">
   <header class="top"><div class="wrap">
-    <img src="/logo.png" alt="">
+    <img src="./logo.png" alt="">
     <div class="t"><b>Porudžbine</b><span id="storage"></span></div>
     <button class="btn" id="logout">Odjava</button>
   </div></header>
@@ -125,45 +126,33 @@ dl{margin:0}
   function badge(s) { return '<span class="badge s-' + esc(s) + '">' + esc(STATUS[s] || s) + '</span>'; }
   function toast(t) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2500); }
 
-
-  var PREVIEW = window.IM_PREVIEW || null;
-
-  var API_BASE = 'https://ivanamedjesi.ivanamedjesiapp.workers.dev/admin/api';
-
-  function purl(id, kind, dl) {
-    return PREVIEW
-      ? PREVIEW.photoUrl(id, kind)
-      : API_BASE + '/photos/' + id + '/' + kind + (dl ? '?dl=1' : '');
+  var PREVIEW = window.IM_PREVIEW || null; // samo za vizuelni pregled van Cloudflare-a
+  var API = (window.IM_API_BASE || '') + '/admin/api';
+  var TOKEN_KEY = 'im_admin_token';
+  function getToken() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
+  function setToken(t) { try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+  // linkovi za slike dolaze sa servera već potpisani (važe nekoliko sati)
+  function purl(p, kind) {
+    if (PREVIEW) return PREVIEW.photoUrl(p.id || p, kind);
+    var u = kind === 'thumb' ? p.thumbUrl : (kind === 'dl' ? p.downloadUrl : p.fileUrl);
+    return (window.IM_API_BASE || '') + u;
   }
-
   function api(method, path, body) {
-    if (PREVIEW) {
-      return PREVIEW.api(method, path, body).catch(function (e) {
-        if (e.status === 401 && path !== '/login') showLogin();
-        throw e;
+    if (PREVIEW) return PREVIEW.api(method, path, body).catch(function (e) { if (e.status === 401 && path !== '/login') showLogin(); throw e; });
+    var headers = {};
+    var tok = getToken();
+    if (tok && path !== '/login') headers['Authorization'] = 'Bearer ' + tok;
+    if (body) headers['Content-Type'] = 'application/json';
+    return fetch(API + path, { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' })
+      .catch(function () { throw new Error('Server nije dostupan. Proverite internet vezu i adresu API-ja u config.js.'); })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          if (r.status === 401 && path !== '/login') { setToken(''); showLogin(); throw new Error(d.error || 'Potrebna je prijava.'); }
+          if (!r.ok) throw new Error(d.error || ('Greška ' + r.status));
+          return d;
+        });
       });
-    }
-
-    return fetch(API_BASE + path, {
-      method: method,
-      credentials: 'include',
-      headers: Object.assign(
-        { 'X-Requested-With': 'admin' },
-        body ? { 'Content-Type': 'application/json' } : {}
-      ),
-      body: body ? JSON.stringify(body) : undefined
-    }).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (d) {
-        if (r.status === 401 && path !== '/login') {
-          showLogin();
-          throw new Error(d.error || 'Potrebna je prijava.');
-        }
-        if (!r.ok) throw new Error(d.error || ('Greška ' + r.status));
-        return d;
-      });
-    });
   }
-
 
   function showLogin() { $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('pw').focus(); }
   function showApp() { $('login').classList.add('hidden'); $('app').classList.remove('hidden'); route(); }
@@ -171,11 +160,11 @@ dl{margin:0}
   $('loginForm').addEventListener('submit', function (e) {
     e.preventDefault();
     $('loginBtn').disabled = true; $('loginErr').classList.add('hidden');
-    api('POST', '/login', { password: $('pw').value }).then(function () { $('pw').value = ''; showApp(); })
+    api('POST', '/login', { password: $('pw').value }).then(function (d) { if (d && d.token) setToken(d.token); $('pw').value = ''; showApp(); })
       .catch(function (err) { $('loginErr').textContent = err.message; $('loginErr').classList.remove('hidden'); })
       .then(function () { $('loginBtn').disabled = false; });
   });
-  $('logout').addEventListener('click', function () { api('POST', '/logout').then(showLogin, showLogin); });
+  $('logout').addEventListener('click', function () { setToken(''); showLogin(); });
 
   /* ---- lista ---- */
   function renderChips(counts) {
@@ -200,7 +189,8 @@ dl{margin:0}
       $('empty').classList.toggle('hidden', rows.length > 0);
       $('more').classList.toggle('hidden', !d.more);
       $('list').innerHTML = rows.map(function (o) {
-        var cover = o.cover_id ? ' style="background-image:url(\'' + purl(o.cover_id, 'thumb') + '\')"' : '';
+        var coverUrl = PREVIEW ? (o.cover_id ? purl(o.cover_id, 'thumb') : '') : (o.cover ? (window.IM_API_BASE || '') + o.cover : '');
+        var cover = coverUrl ? ' style="background-image:url(\'' + coverUrl + '\')"' : '';
         return '<button class="row" data-id="' + o.id + '">' +
           '<span class="cover"' + cover + '></span>' +
           '<span class="main"><b>' + esc(o.customer_name) + '</b>' +
@@ -250,11 +240,11 @@ dl{margin:0}
           g.list.forEach(function (p) {
             var ok = p.status === 'primljeno';
             html += '<div class="ph">' +
-              (ok ? '<a class="img" href="' + purl(p.id, 'file') + '" target="_blank" rel="noopener" title="Otvori original" style="background-image:url(\'' + purl(p.id, 'thumb') + '\')"></a>'
+              (ok ? '<a class="img" href="' + purl(p, 'file') + '" target="_blank" rel="noopener" title="Otvori original" style="background-image:url(\'' + purl(p, 'thumb') + '\')"></a>'
                   : '<span class="img" style="display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;background:var(--tint);font-size:12px;color:var(--muted)">' + (p.status === 'obrisano' ? 'Obrisano' : 'Nije stiglo') + '</span>') +
               '<div class="meta"><span class="n" title="' + esc(p.original_name) + '">' + esc(p.original_name) + '</span>' +
               '<span class="acts"><span class="copies">' + p.copies + '×</span><span class="muted">' + size(p.size) + '</span></span>' +
-              (ok ? '<a class="btn small" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="' + purl(p.id, 'file', true) + '" download="' + esc(p.original_name) + '">Preuzmi</a>' : '') +
+              (ok ? '<a class="btn small" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="' + purl(p, 'dl') + '" download="' + esc(p.original_name) + '">Preuzmi</a>' : '') +
               '</div></div>';
           });
           html += '</div></div>';
@@ -270,14 +260,18 @@ dl{margin:0}
         var b = this; b.disabled = true;
         api('PATCH', '/orders/' + o.id, { status: $('st').value }).then(function () { toast('Status je sačuvan'); loadDetail(o.id); }, function (e) { toast(e.message); b.disabled = false; });
       });
-      if ($('dlAll')) $('dlAll').addEventListener('click', function () { downloadMany(received.map(function (p) { return p.id; })); });
+      if ($('dlAll')) $('dlAll').addEventListener('click', function () { downloadMany(received); });
       if ($('delPh')) $('delPh').addEventListener('click', function () {
         var typed = prompt('Fotografije se trajno brišu iz skladišta. Podaci o porudžbini ostaju.\n\nZa potvrdu upišite broj porudžbine: ' + o.order_no);
         if (typed !== o.order_no) { if (typed !== null) toast('Broj nije tačan — ništa nije obrisano.'); return; }
         api('DELETE', '/orders/' + o.id + '/photos').then(function (r) { toast('Obrisano fotografija: ' + r.deleted); loadDetail(o.id); }, function (e) { toast(e.message); });
       });
       box.querySelectorAll('[data-dlgroup]').forEach(function (b) {
-        b.addEventListener('click', function () { var ids = b.getAttribute('data-dlgroup').split(',').filter(Boolean); if (ids.length) downloadMany(ids); });
+        b.addEventListener('click', function () {
+          var ids = b.getAttribute('data-dlgroup').split(',').filter(Boolean).map(Number);
+          var list = received.filter(function (p) { return ids.indexOf(p.id) >= 0; });
+          if (list.length) downloadMany(list);
+        });
       });
     }).catch(function (e) { box.innerHTML = '<a href="#/" class="backlink btn">← Sve porudžbine</a><p class="err">' + esc(e.message) + '</p>'; });
   }
@@ -291,7 +285,7 @@ dl{margin:0}
       if (i >= ids.length) return;
       var f = document.createElement('iframe');
       f.style.display = 'none';
-      f.src = purl(ids[i++], 'file', true);
+      f.src = purl(ids[i++], 'dl');
       document.body.appendChild(f);
       setTimeout(function () { f.remove(); }, 60000);
       setTimeout(next, 700);
@@ -306,7 +300,7 @@ dl{margin:0}
   }
   window.addEventListener('hashchange', function () { if (!$('app').classList.contains('hidden')) route(); });
 
-  api('GET', '/me').then(showApp, showLogin);
+  if (getToken() || PREVIEW) api('GET', '/me').then(showApp, showLogin); else showLogin();
 })();
 </script>
 </body>

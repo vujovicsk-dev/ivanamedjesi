@@ -47,12 +47,13 @@ class Component extends DCLogic {
     });
     return out;
   }
-  fileItems(list, save) {
+  fileItems(list, save, maxCopies) {
     return (list || []).map(function (x) {
       var set = function (c) { save(list.map(function (y) { return y.id === x.id ? Object.assign({}, y, { copies: c }) : y; })); };
+      var atMax = !!maxCopies && x.copies >= maxCopies;
       return {
-        name: x.name, url: x.url, copies: x.copies,
-        inc: function () { set(x.copies + 1); },
+        name: x.name, url: x.url, copies: x.copies, incDisabled: atMax,
+        inc: function () { if (!atMax) set(x.copies + 1); },
         dec: function () { set(Math.max(1, x.copies - 1)); },
         remove: function () { save(list.filter(function (y) { return y.id !== x.id; })); }
       };
@@ -133,16 +134,16 @@ class Component extends DCLogic {
       ] },
       { name: 'Praznična radost', items: ['10 fotografija 13×18', 'Kalendar'], price: '2.600 RSD', img: './paket-2.jpg', slots: [
         { label: 'Fotografije 13×18', need: 10, hint: '10 fotografija za izradu u formatu 13×18' },
-        { label: 'Kalendar', need: 0, hint: 'Fotografije koje želite na kalendaru', choices: ['Katolički', 'Pravoslavni'] }
+        { label: 'Kalendar', need: 1, single: true, hint: 'Jedna fotografija za kalendar', choices: ['Katolički', 'Pravoslavni'] }
       ] },
       { name: 'Kutija uspomena', items: ['Foto buk (minimum 35 fotografija)', 'Kalendar', '2 priveska ili magneta'], price: '2.800 RSD', img: './paket-3.jpg', slots: [
         { label: 'Foto buk', need: 35, min: true, hint: 'Najmanje 35 fotografija za foto buk' },
-        { label: 'Kalendar', need: 0, hint: 'Fotografije koje želite na kalendaru', choices: ['Katolički', 'Pravoslavni'] },
+        { label: 'Kalendar', need: 1, single: true, hint: 'Jedna fotografija za kalendar', choices: ['Katolički', 'Pravoslavni'] },
         { label: 'Privesci ili magneti', need: 2, hint: 'Izaberite privezak ili magnet, pa po jednu fotografiju za svaki od 2 komada', choices: ['Privesci', 'Magneti'] }
       ] },
       { name: 'Uspomene na platnu', items: ['Fotografija na platnu', 'Kalendar', '5 fotografija 13×18'], price: '3.100 RSD', img: './paket-4.jpg', slots: [
         { label: 'Fotografija na platnu', need: 1, hint: 'Jedna fotografija koju želite na platnu' },
-        { label: 'Kalendar', need: 0, hint: 'Fotografije koje želite na kalendaru', choices: ['Katolički', 'Pravoslavni'] },
+        { label: 'Kalendar', need: 1, single: true, hint: 'Jedna fotografija za kalendar', choices: ['Katolički', 'Pravoslavni'] },
         { label: 'Fotografije 13×18', need: 5, hint: '5 fotografija za izradu u formatu 13×18' }
       ] }
     ];
@@ -181,25 +182,23 @@ class Component extends DCLogic {
             pick: function () { var u = Object.assign({}, sChoice); u[j] = ci; self.setState({ slotChoice: u }); } };
         }),
         onFiles: function (e) {
-  var picked = e && e.target && e.target.files ? Array.prototype.slice.call(e.target.files) : [];
-  try { e.target.value = ''; } catch (err) {}
-
-  if (sl.label === 'Kalendar') {
-    picked = picked.slice(0, Math.max(0, 1 - flist.length));
-  }
-
-  saveList(self.addFiles(flist, picked));
-},
-        files: self.fileItems(flist, saveList), hasFiles: flist.length > 0,
+          var picked = e && e.target && e.target.files ? Array.prototype.slice.call(e.target.files) : [];
+          try { e.target.value = ''; } catch (err) {}
+          // kalendar: samo jedna fotografija — nova zamenjuje prethodnu
+          if (sl.single) { if (picked.length) saveList(self.addFiles([], picked.slice(-1)).map(function (x) { x.copies = 1; return x; })); return; }
+          saveList(self.addFiles(flist, picked));
+        },
+        files: self.fileItems(flist, saveList, sl.single ? 1 : 0), hasFiles: flist.length > 0, multi: !sl.single,
         summary: sl.label + (sl.choices ? ' (' + sl.choices[ch] + ')' : '') + ': ' + count + ' fot.'
       };
     });
     var pkgAllOk = slots.every(function (x) { return x.ok; });
     var addPkg = function () {
       push({ title: 'Novogodišnji paket „' + cp.name + '“', details: slots.map(function (x) { return x.summary; }).join(' · ') + ' · ' + cp.priceText, qty: 1,
-        meta: { kind: 'package', pkgIdx: pIdx, choices: cpK.slots.map(function (_, j) { return sChoice[j] || 0; }), slots: cpK.slots.map(function (_, j) { return sFiles[j] || []; }) } });
+        meta: { kind: 'package', title: cp.name, slotLabels: cpK.slots.map(function (x) { return x.label; }), pkgIdx: pIdx, choices: cpK.slots.map(function (_, j) { return sChoice[j] || 0; }), slots: cpK.slots.map(function (_, j) { return sFiles[j] || []; }) } });
     };
     var pTotal = self.total(s.pFiles);
+    var calProduct = cur.id === 'kal';
     var savePFiles = function (l) { self.setState({ pFiles: l }); };
 
     var cartItems = s.cart.map(function (c) {
@@ -246,25 +245,23 @@ class Component extends DCLogic {
       qty: s.qty,
       inc: function () { self.setState({ qty: s.qty + 1 }); },
       dec: function () { self.setState({ qty: Math.max(1, s.qty - 1) }); },
-       filesText: pTotal ? pTotal + ' ' + this.plural(pTotal) : 'Nijedna fotografija nije izabrana',
+      filesText: pTotal ? pTotal + ' ' + this.plural(pTotal) : 'Nijedna fotografija nije izabrana',
       onFiles: function (e) {
         var picked = e && e.target && e.target.files ? Array.prototype.slice.call(e.target.files) : [];
         try { e.target.value = ''; } catch (err) {}
-
-        if (cur.id === 'kal') {
-          picked = picked.slice(0, Math.max(0, 1 - (s.pFiles || []).length));
-        }
-
+        if (calProduct) { if (picked.length) savePFiles(self.addFiles([], picked.slice(-1)).map(function (x) { x.copies = 1; return x; })); return; }
         savePFiles(self.addFiles(s.pFiles, picked));
       },
-      pFileItems: self.fileItems(s.pFiles, savePFiles), hasPFiles: (s.pFiles || []).length > 0,
+      pFileItems: self.fileItems(s.pFiles, savePFiles, calProduct ? 1 : 0), hasPFiles: (s.pFiles || []).length > 0,
+      isCalProduct: calProduct, pMulti: !calProduct,
+      addProduct: function () {
         var parts = [];
         if (cur.o1.length) parts.push(cur.o1Label + ': ' + cur.o1[s.o1]);
         if (cur.prices) parts.push(unit + ' RSD/kom');
         var d = parts.join(' · ');
         if (cur.o2.length) d += ' · ' + cur.o2Label + ': ' + cur.o2[s.o2];
         if (pTotal) d += ' · ' + pTotal + ' ' + self.plural(pTotal).split(' ')[0];
-        push({ title: cur.name, details: d, qty: s.qty, meta: { kind: 'product', productId: cur.id, o1: s.o1, o2: s.o2, photos: s.pFiles || [] } });
+        push({ title: cur.name, details: d, qty: s.qty, meta: { kind: 'product', title: cur.name, productId: cur.id, o1: s.o1, o2: s.o2, photos: s.pFiles || [] } });
       },
       packages: packages,
       cartItems: cartItems, cartCount: cartCount, hasCart: cartCount > 0, cartEmpty: cartCount === 0,
@@ -289,9 +286,13 @@ class Component extends DCLogic {
         self.uploader.run();
       },
       isUpload: s.screen === 'upload',
+      showFooter: s.screen !== 'upload',
       upPct: s.up ? s.up.pct : 0,
       upBar: 'width: ' + (s.up ? s.up.pct : 0) + '%',
       upText: s.up ? s.up.text : '',
+      upDetail: s.up ? (s.up.detail || '') : '',
+      upCurrent: s.up ? (s.up.current || '') : '',
+      hasUpCurrent: !!(s.up && s.up.current),
       upError: s.up ? s.up.error : '',
       upFailed: !!(s.up && s.up.phase === 'greska'),
       upRunning: !!(s.up && s.up.phase !== 'greska'),

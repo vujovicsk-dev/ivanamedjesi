@@ -1,13 +1,14 @@
 /* Service worker: aplikacija radi i bez interneta.
    Uvek prvo pokušava da preuzme najnoviju verziju sa interneta,
    a sačuvanu kopiju koristi samo kada interneta nema. */
-var CACHE = 'foto-studio-v7';
+var CACHE = 'foto-studio-v8';
 var FILES = [
   './',
   './index.html',
   './app.js',
   './dc-lite.js',
   './upload.js',
+  './config.js',
   './manifest.webmanifest',
   './logo.png',
   './paket-1.jpg',
