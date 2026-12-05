@@ -42,6 +42,18 @@
     });
   }
 
+  // CRC32 (kontrolni zbir za ZIP u admin panelu) — računa se iz istih bajtova koji se šalju
+  var CRC_T = null;
+  function crc32(buf, crc) {
+    if (!CRC_T) {
+      CRC_T = new Uint32Array(256);
+      for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC_T[n] = c >>> 0; }
+    }
+    var b = new Uint8Array(buf), x = (crc ^ 0xFFFFFFFF) >>> 0;
+    for (var i = 0; i < b.length; i++) x = CRC_T[(x ^ b[i]) & 0xFF] ^ (x >>> 8);
+    return (x ^ 0xFFFFFFFF) >>> 0;
+  }
+
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
   function withRetry(fn, attempts) {
@@ -70,8 +82,6 @@
       return new Promise(function (res) { c.toBlob(function (b) { res(b); }, 'image/jpeg', 0.8); });
     }).catch(function () { return null; });
   }
-
-  function mb(b) { return (b / 1048576).toFixed(1).replace('.', ',') + ' MB'; }
 
   function create(order, cb) {
     var files = [];
@@ -111,9 +121,7 @@
       lastEmit = t;
       var pct = phase === 'gotovo' ? 100 : (totalBytes ? Math.floor(sentBytes() / totalBytes * 100) : (phase === 'potvrda' ? 99 : 0));
       if (phase !== 'gotovo') pct = Math.min(pct, 99);
-      var detail = files.length
-        ? mb(sentBytes()) + ' od ' + mb(totalBytes) + ' · fotografija ' + filesDone + ' od ' + files.length + ' poslato'
-        : '';
+      var detail = files.length ? 'Foto ' + filesDone + ' od ' + files.length + ' poslato' : '';
       cb.progress({ phase: phase, pct: pct, text: text, detail: detail, current: phase === 'slanje' ? current : '', error: error || '' });
     }
 
@@ -158,16 +166,23 @@
         (info.parts || []).forEach(function (p) { have[p.partNumber] = true; });
         var count = Math.max(1, Math.ceil(f.size / PART_SIZE));
         var chain = Promise.resolve();
+        var crc = 0;
         for (var n = 1; n <= count; n++) {
           (function (partNo) {
             var start = (partNo - 1) * PART_SIZE;
             var len = Math.min(PART_SIZE, f.size - start);
-            if (have[partNo]) { doneBytes += len; return; }
-            chain = chain.then(function () {
+            // deo se čita jednom: za CRC i za slanje (već poslati delovi se samo čitaju za CRC)
+            if (have[partNo]) {
+              doneBytes += len;
+              chain = chain.then(function () { return f.file.slice(start, start + len).arrayBuffer(); }).then(function (buf) { crc = crc32(buf, crc); });
+              return;
+            }
+            chain = chain.then(function () { return f.file.slice(start, start + len).arrayBuffer(); }).then(function (buf) {
+              crc = crc32(buf, crc);
               var key = id + ':' + partNo;
               return withRetry(function () {
                 live[key] = 0;
-                return send('POST', url + '/part/' + partNo + q(), f.file.slice(start, start + len), function (loaded) {
+                return send('POST', url + '/part/' + partNo + q(), buf, function (loaded) {
                   live[key] = Math.min(loaded, len);
                   emit('slanje', sendingText());
                 });
@@ -180,7 +195,7 @@
           })(n);
         }
         return chain
-          .then(function () { return withRetry(function () { return send('POST', url + '/complete' + q(), null); }, 4); })
+          .then(function () { return withRetry(function () { return send('POST', url + '/complete' + q() + '&crc=' + ('00000000' + crc.toString(16)).slice(-8), null); }, 4); })
           .then(function () {
             if (info.hasThumb) return;
             return makeThumb(f.file).then(function (blob) {
