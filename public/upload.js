@@ -15,7 +15,7 @@
   var MAX_FILE = 50 * 1024 * 1024;
   var PARALLEL = 3;
 
-  function base() { return (window.IM_API_BASE || '') + '/api'; }
+  function base() { return (window.IM_API_BASE || 'https://ivanamedjesi.ivanamedjesiapp.workers.dev') + '/api'; }
 
   function parse(xhrOrText) {
     try { return xhrOrText ? JSON.parse(xhrOrText) : null; } catch (e) { return null; }
