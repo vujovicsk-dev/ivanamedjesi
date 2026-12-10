@@ -452,6 +452,16 @@ html,body{height:100%;background:#EFE6D9}
             <sc-if value="{{ err }}" hint-placeholder-val="{{ false }}">
               <p role="alert" style="margin: 0; font-size: 13px; font-weight: 700; color: #6B1C2A">Unesite ime i broj telefona da bismo vas kontaktirali.</p>
             </sc-if>
+            <div style="border-radius: 14px; background: #F8F3EC; border: 1px solid #E6DACB; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
+              <div style="font-size: 13px; font-weight: 800; color: #2B1D14">Iznos za plaćanje</div>
+              <sc-for list="{{ payLines }}" as="pl" hint-placeholder-count="1">
+                <div style="font-size: 14px; line-height: 1.45; color: #2B1D14">{{ pl.text }}</div>
+              </sc-for>
+              <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-top: 1px solid #E6DACB; padding-top: 8px; margin-top: 2px">
+                <span style="font-size: 13px; font-weight: 700; color: #6E5A4B">Ukupno</span>
+                <span style="font-family: 'Playfair Display', serif; font-weight: 700; font-size: 24px; color: #6B1C2A">{{ payTotalText }}</span>
+              </div>
+            </div>
             <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #6E5A4B">Konačnu cenu i rok izrade potvrđujemo porukom ili pozivom.</p>
             <button type="button" onClick="{{ send }}" style="min-height: 52px; border-radius: 16px; border: none; background: #6B1C2A; color: #FFFFFF; font-weight: 800; font-size: 16px; cursor: pointer">Pošalji porudžbinu</button>
           </form>
@@ -619,11 +629,11 @@ html,body{height:100%;background:#EFE6D9}
     window.dispatchEvent(new Event('im-install-ready'));
   });
 </script>
-<script src="./config.js?v=12"></script>
-<script src="./dc-lite.js?v=12"></script>
-<script src="./upload.js?v=12"></script>
-<script src="./app.js?v=12"></script>
-<script src="./desktop-scroll.js?v=12"></script>
+<script src="./config.js?v=14"></script>
+<script src="./dc-lite.js?v=14"></script>
+<script src="./upload.js?v=14"></script>
+<script src="./app.js?v=14"></script>
+<script src="./desktop-scroll.js?v=14"></script>
 <script>
   DCLite.mount(Component, document.getElementById('app'), document.getElementById('tpl'));
   if ('serviceWorker' in navigator) {

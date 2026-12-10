@@ -194,7 +194,7 @@ class Component extends DCLogic {
     });
     var pkgAllOk = slots.every(function (x) { return x.ok; });
     var addPkg = function () {
-      push({ title: 'Novogodišnji paket „' + cp.name + '“', details: slots.map(function (x) { return x.summary; }).join(' · ') + ' · ' + cp.priceText, qty: 1,
+      push({ title: 'Novogodišnji paket „' + cp.name + '“', details: slots.map(function (x) { return x.summary; }).join(' · ') + ' · ' + cp.priceText, qty: 1, unit: parseInt(String(cp.priceText).replace(/\D/g, ''), 10) || 0, isPkg: true,
         meta: { kind: 'package', title: cp.name, slotLabels: cpK.slots.map(function (x) { return x.label; }), pkgIdx: pIdx, choices: cpK.slots.map(function (_, j) { return sChoice[j] || 0; }), slots: cpK.slots.map(function (_, j) { return sFiles[j] || []; }) } });
     };
     var pTotal = self.total(s.pFiles);
@@ -216,6 +216,17 @@ class Component extends DCLogic {
       });
     });
     var cartCount = s.cart.reduce(function (a, c) { return a + c.qty; }, 0);
+    // iznos za plaćanje (npr. 13 fotografija × 220 RSD = 2860 RSD)
+    var fotoWord = function (n) { var m10 = n % 10, m100 = n % 100; return (m10 === 1 && m100 !== 11) ? 'fotografija' : ((m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? 'fotografije' : 'fotografija'); };
+    var sendQty = function (c) { return c.isFoto && c.photoCopies ? c.photoCopies * c.qty : c.qty; };
+    var payLines = s.cart.map(function (c) {
+      var u = c.unit || 0, n = sendQty(c), sum = u * n, text;
+      if (c.isPkg) text = c.title + (n > 1 ? ' × ' + n : '') + ' = ' + sum + ' RSD';
+      else if (c.isFoto && c.photoCopies) text = n + ' ' + fotoWord(n) + (c.sizeText ? ' ' + c.sizeText : '') + ' × ' + u + ' RSD = ' + sum + ' RSD';
+      else text = c.title + ': ' + n + ' kom × ' + u + ' RSD = ' + sum + ' RSD';
+      return { text: text, sum: sum };
+    });
+    var payTotal = payLines.reduce(function (a, l) { return a + l.sum; }, 0);
 
     var titles = {
       home: ['Ivana Međeši', 'Fotografije i foto pokloni'],
@@ -247,7 +258,9 @@ class Component extends DCLogic {
       hasO1: cur.o1.length > 0,
       priceText: !cur.prices ? 'od [CENA] RSD' : (perPhoto
         ? unit + ' RSD po komadu' + (pTotal ? ' · ' + pTotal + ' kom · ukupno ' + (unit * pTotal) + ' RSD' : '')
-        : unit + ' RSD po komadu · ukupno ' + (unit * s.qty) + ' RSD'),
+        : (cur.id === 'foto' && pTotal
+          ? unit + ' RSD po fotografiji · ' + (pTotal * s.qty) + ' fot. · ukupno ' + (unit * pTotal * s.qty) + ' RSD'
+          : unit + ' RSD po komadu · ukupno ' + (unit * s.qty) + ' RSD')),
       showQty: !perPhoto,
       pErr: !!s.pErr,
       qty: s.qty,
@@ -272,10 +285,10 @@ class Component extends DCLogic {
         if (pTotal) d += ' · ' + pTotal + ' ' + self.plural(pTotal).split(' ')[0];
         if (perPhoto && !pTotal) { self.setState({ pErr: true }); return; }
         if (perPhoto) d = parts.join(' · ') + ' · ' + pTotal + ' kom';
-        push({ title: cur.name, details: d, qty: perPhoto ? pTotal : s.qty, meta: { kind: 'product', title: cur.name, productId: cur.id, o1: s.o1, o2: s.o2, perPhoto: perPhoto, photos: s.pFiles || [] } });
+        push({ title: cur.name, details: d, qty: perPhoto ? pTotal : s.qty, unit: unit, photoCopies: pTotal, isFoto: cur.id === 'foto', sizeText: cur.o1.length ? cur.o1[s.o1] : '', meta: { kind: 'product', title: cur.name, productId: cur.id, o1: s.o1, o2: s.o2, perPhoto: perPhoto, photos: s.pFiles || [] } });
       },
       packages: packages,
-      cartItems: cartItems, cartCount: cartCount, hasCart: cartCount > 0, cartEmpty: cartCount === 0,
+      cartItems: cartItems, cartCount: cartCount, payLines: payLines, payTotalText: payTotal + ' RSD', hasCart: cartCount > 0, cartEmpty: cartCount === 0,
       name: s.name, phone: s.phone, address: s.address, note: s.note,
       setName: function (e) { self.setState({ name: e.target.value }); },
       setPhone: function (e) { self.setState({ phone: e.target.value }); },
@@ -287,7 +300,7 @@ class Component extends DCLogic {
         if (!window.IMUpload) { self.setState({ err: true }); return; }
         var order = {
           customer: { name: s.name.trim(), phone: s.phone.trim(), note: (s.note || '').trim() },
-          items: s.cart.map(function (c) { return Object.assign({ qty: c.qty }, c.meta || {}); })
+          items: s.cart.map(function (c) { return Object.assign({ qty: sendQty(c) }, c.meta || {}); })
         };
         self.uploader = window.IMUpload.create(order, {
           progress: function (st) { self.setState({ up: st }); },

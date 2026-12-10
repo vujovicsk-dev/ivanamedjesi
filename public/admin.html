@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Admin – porudžbine</title>
 <link rel="icon" type="image/png" href="./favicon.png">
-<script src="./config.js?v=12"></script>
+<script src="./config.js?v=14"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -338,7 +338,7 @@ input:focus,select:focus{outline:2px solid var(--green);outline-offset:1px}
         '<div class="card head-card">' +
           '<div class="head-top"><h1>' + esc(o.customer_name) + '</h1><div class="right">' + badge(o.status) +
             '<button class="x-btn" id="delOrder" aria-label="Obriši porudžbinu" title="Obriši porudžbinu">' + X_SVG + '</button></div></div>' +
-          '<div class="total">' + money(o.total) + '</div>' +
+          '<div class="note-label" style="margin-top:10px">Ukupno za naplatu</div><div class="total" style="margin-top:2px">' + money(o.total) + '</div>' +
           '<div class="meta-line"><span>Naručeno: <b>' + esc(date(o.created_at)) + '</b></span>' +
             '<span>Telefon: <a href="tel:' + esc(String(o.phone).replace(/[^0-9+]/g, '')) + '"><b>' + esc(o.phone) + '</b></a></span>' +
             '<span>Broj: <b>' + esc(o.order_no) + '</b></span>' +
@@ -358,7 +358,7 @@ input:focus,select:focus{outline:2px solid var(--green);outline-offset:1px}
           '<h2>' + (isPkg ? 'Paket „' + esc(shortName(it)) + '“' : esc(it.title)) + (it.qty > 1 ? ' ×' + it.qty : '') + '</h2>' +
           (it.options && it.options.length ? '<p class="opts">' + esc(it.options.join(' · ')) + '</p>' : '') +
           '</div><div style="text-align:right"><div class="price">' + money(it.line_total) + '</div>' +
-          (it.qty > 1 ? '<div class="muted" style="font-size:13px">' + money(it.unit_price) + ' × ' + it.qty + '</div>' : '') + '</div></div>';
+          (it.qty > 1 ? '<div class="muted" style="font-size:13px">' + it.qty + (it.ref === 'foto' ? ' fot.' : '') + ' × ' + money(it.unit_price) + ' = ' + money(it.line_total) + '</div>' : '') + '</div></div>';
         if (okCount) html += '<div style="margin-top:10px">' + zipBtn(isPkg ? 'Preuzmi ceo paket (ZIP)' : 'Preuzmi (ZIP)', it.id, '', !isPkg) + '</div>';
         if (!groups.length) html += '<p class="muted" style="margin:10px 0 0">Bez fotografija.</p>';
         groups.forEach(function (g) {
