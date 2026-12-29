@@ -1,7 +1,7 @@
 /* Service worker: aplikacija radi i bez interneta.
    Uvek prvo pokušava da preuzme najnoviju verziju sa interneta,
    a sačuvanu kopiju koristi samo kada interneta nema. */
-var CACHE = 'foto-studio-v16';
+var CACHE = 'foto-studio-v19';
 var FILES = [
   './',
   './index.html',
@@ -36,7 +36,11 @@ self.addEventListener('fetch', function (e) {
   var path = new URL(e.request.url).pathname;
   if (path.indexOf('/api/') !== -1 || path.indexOf('/admin') !== -1) return; // API i admin se nikad ne keširaju
   e.respondWith(
-    fetch(e.request).then(function (res) {
+    // svoje fajlove uvek proveri na serveru (bez stare kopije iz memorije pregledača)
+    (new URL(e.request.url).origin === self.location.origin
+      ? fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })
+      : fetch(e.request)
+    ).then(function (res) {
       if (res && res.ok) {
         var copy = res.clone();
         caches.open(CACHE).then(function (c) { c.put(e.request, copy); });

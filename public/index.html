@@ -374,11 +374,13 @@ html,body{height:100%;background:#EFE6D9}
                   <div style="position: relative; border: 1px solid #E6DACB; border-radius: 12px; overflow: hidden; background: #FFFFFF">
                     <img src="{{ f.url }}" alt="{{ f.name }}" style="display: block; width: 100%; height: 86px; object-fit: cover">
                     <button type="button" onClick="{{ f.remove }}" aria-label="Ukloni fotografiju" style="position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 999px; border: none; background: rgba(43,29,20,0.75); color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+                    <sc-if value="{{ f.showCopies }}" hint-placeholder-val="{{ true }}">
                     <div style="display: flex; align-items: center; justify-content: space-between; padding: 4px">
                       <button type="button" onClick="{{ f.dec }}" aria-label="Manje kopija" style="width: 34px; height: 34px; border-radius: 10px; border: 1px solid #E6DACB; background: #F8F3EC; font-size: 18px; font-weight: 700; color: #2B1D14; cursor: pointer; padding: 0">−</button>
                       <span style="font-weight: 800; font-size: 14px; color: #2B1D14">{{ f.copies }}×</span>
                       <button type="button" onClick="{{ f.inc }}" disabled="{{ f.incDisabled }}" aria-label="Više kopija" style="width: 34px; height: 34px; border-radius: 10px; border: 1px solid #E6DACB; background: #F8F3EC; font-size: 18px; font-weight: 700; color: #2B1D14; cursor: pointer; padding: 0">+</button>
                     </div>
+                    </sc-if>
                   </div>
                 </sc-for>
               </div>
@@ -629,15 +631,31 @@ html,body{height:100%;background:#EFE6D9}
     window.dispatchEvent(new Event('im-install-ready'));
   });
 </script>
-<script src="./config.js?v=16"></script>
-<script src="./dc-lite.js?v=16"></script>
-<script src="./upload.js?v=16"></script>
-<script src="./app.js?v=16"></script>
-<script src="./desktop-scroll.js?v=16"></script>
+<script src="./config.js?v=19"></script>
+<script src="./dc-lite.js?v=19"></script>
+<script src="./upload.js?v=19"></script>
+<script src="./app.js?v=19"></script>
+<script src="./desktop-scroll.js?v=19"></script>
 <script>
   DCLite.mount(Component, document.getElementById('app'), document.getElementById('tpl'));
+  // Nova verzija sa GitHub-a: telefon je proverava svaki put kad se aplikacija otvori
+  // ili vrati iz pozadine, i sam se osveži – ali samo kad je korpa prazna i ništa se ne šalje.
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }); });
+    var hadSW = !!navigator.serviceWorker.controller, pending = false, reloading = false;
+    var safe = function () {
+      var a = window.__imApp, st = a && a.state;
+      return !st || ((!st.cart || !st.cart.length) && st.screen !== 'upload' && !a.uploader);
+    };
+    var tryReload = function () { if (pending && !reloading && safe()) { reloading = true; location.reload(); } };
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadSW) { pending = true; tryReload(); } hadSW = true; });
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
+        var check = function () { try { reg.update(); } catch (e) {} };
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { check(); tryReload(); } });
+        window.addEventListener('focus', check);
+        setInterval(check, 5 * 60 * 1000);
+      });
+    });
   }
 </script>
 </body>
