@@ -129,11 +129,11 @@ class Component extends DCLogic {
 
     var K = [
       { name: 'Mala čarolija', items: ['10 fotografija 13×18', '2 priveska'], price: '2.400 RSD', img: './paket-1.jpg', slots: [
-        { label: 'Fotografije 13×18', need: 10, hint: '10 fotografija za izradu u formatu 13×18' },
+        { label: 'Fotografije 13×18', need: 10, max: 10, noDup: true, hint: '10 fotografija za izradu u formatu 13×18' },
         { label: 'Privesci', need: 2, hint: 'Po jedna fotografija za svaki od 2 priveska' }
       ] },
       { name: 'Praznična radost', items: ['10 fotografija 13×18', 'Kalendar'], price: '2.600 RSD', img: './paket-2.jpg', slots: [
-        { label: 'Fotografije 13×18', need: 10, hint: '10 fotografija za izradu u formatu 13×18' },
+        { label: 'Fotografije 13×18', need: 10, max: 10, noDup: true, hint: '10 fotografija za izradu u formatu 13×18' },
         { label: 'Kalendar', need: 1, single: true, hint: 'Jedna fotografija za kalendar', choices: ['Katolički', 'Pravoslavni'] }
       ] },
       { name: 'Kutija uspomena', items: ['Foto buk (minimum 35 fotografija)', 'Kalendar', '2 priveska ili magneta'], price: '2.800 RSD', img: './paket-3.jpg', slots: [
@@ -144,7 +144,7 @@ class Component extends DCLogic {
       { name: 'Uspomene na platnu', items: ['Fotografija na platnu', 'Kalendar', '5 fotografija 13×18'], price: '3.100 RSD', img: './paket-4.jpg', slots: [
         { label: 'Fotografija na platnu', need: 1, hint: 'Jedna fotografija koju želite na platnu' },
         { label: 'Kalendar', need: 1, single: true, hint: 'Jedna fotografija za kalendar', choices: ['Katolički', 'Pravoslavni'] },
-        { label: 'Fotografije 13×18', need: 5, hint: '5 fotografija za izradu u formatu 13×18' }
+        { label: 'Fotografije 13×18', need: 5, max: 5, noDup: true, hint: '5 fotografija za izradu u formatu 13×18' }
       ] }
     ];
     var kbg = ['#5A3825', '#1E3B2C', '#6B1C2A', '#2B1D14'];
@@ -186,9 +186,17 @@ class Component extends DCLogic {
           try { e.target.value = ''; } catch (err) {}
           // kalendar: samo jedna fotografija — nova zamenjuje prethodnu
           if (sl.single) { if (picked.length) saveList(self.addFiles([], picked.slice(-1)).map(function (x) { x.copies = 1; return x; })); return; }
+          // najviše 10 različitih fotografija, svaka u jednoj kopiji (Mala čarolija, Praznična radost)
+          if (sl.noDup) {
+            var fresh = picked.filter(function (f) { return !flist.some(function (x) { return x.name === f.name && x.size === f.size; }); });
+            fresh = fresh.filter(function (f, k) { return fresh.findIndex(function (g) { return g.name === f.name && g.size === f.size; }) === k; });
+            fresh = fresh.slice(0, Math.max(0, sl.max - flist.length));
+            if (fresh.length) saveList(self.addFiles(flist, fresh));
+            return;
+          }
           saveList(self.addFiles(flist, picked));
         },
-        files: self.fileItems(flist, saveList, sl.single ? 1 : 0), hasFiles: flist.length > 0, multi: !sl.single,
+        files: self.fileItems(flist, saveList, (sl.single || sl.noDup) ? 1 : 0), hasFiles: flist.length > 0, multi: !sl.single,
         summary: sl.label + (sl.choices ? ' (' + sl.choices[ch] + ')' : '') + ': ' + count + ' fot.'
       };
     });
