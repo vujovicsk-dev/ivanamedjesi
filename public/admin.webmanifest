@@ -1,0 +1,17 @@
+{
+  "id": "./admin.html",
+  "name": "IM Admin – porudžbine",
+  "short_name": "IM Admin",
+  "description": "Pregled i preuzimanje porudžbina.",
+  "lang": "sr-Latn",
+  "start_url": "./admin.html",
+  "scope": "./admin.html",
+  "display": "standalone",
+  "background_color": "#F8F3EC",
+  "theme_color": "#1E3B2C",
+  "icons": [
+    { "src": "./admin-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./admin-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./admin-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -6,6 +6,17 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Admin – porudžbine</title>
 <link rel="icon" type="image/png" href="./favicon.png">
+<link rel="manifest" href="./admin.webmanifest">
+<meta name="theme-color" content="#1E3B2C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="IM Admin">
+<link rel="apple-touch-icon" href="./admin-apple-touch-icon.png">
+<script>
+  // dugme za instalaciju (Android / Chrome): sačuvaj događaj čim stigne
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__adminInstall = e; document.dispatchEvent(new Event('admin-install-ready')); });
+</script>
 <script src="./config.js?v=14"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -112,8 +123,15 @@ input:focus,select:focus{outline:2px solid var(--green);outline-offset:1px}
     <img src="./logo.png" alt="">
     <div class="t"><b>Porudžbine</b><span id="storage"></span></div>
     <button class="btn icon-btn" id="sound" title="Zvuk za nove porudžbine" aria-label="Zvuk za nove porudžbine"></button>
+    <button class="btn hidden" id="installBtn" style="background:var(--green);color:#fff;border-color:var(--green)">Instaliraj</button>
     <button class="btn" id="logout">Odjava</button>
   </div></header>
+  <div class="wrap hidden" id="iosHelp" style="padding-top:0">
+    <div class="card" style="padding:14px 16px;font-size:14px;line-height:1.5">
+      <b>Instalacija na iPhone:</b> u Safariju dodirnite dugme <b>Deli</b> (kvadrat sa strelicom nagore), pa <b>„Dodaj na početni ekran“</b> i <b>Dodaj</b>.
+      <button class="btn" id="iosHelpClose" style="margin-left:8px">U redu</button>
+    </div>
+  </div>
 
   <main class="wrap">
     <section id="listView">
@@ -409,6 +427,33 @@ input:focus,select:focus{outline:2px solid var(--green);outline-offset:1px}
   window.addEventListener('hashchange', function () { if (!$('app').classList.contains('hidden')) route(); });
 
   if (getToken() || PREVIEW) api('GET', '/me').then(showApp, showLogin); else showLogin();
+
+  // ===== Instalacija admin stranice na telefon =====
+  (function () {
+    var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    var ua = navigator.userAgent || '';
+    var ios = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var btn = $('installBtn');
+    if (!btn || standalone) return;
+    function ready() { if (window.__adminInstall || ios) btn.classList.remove('hidden'); }
+    document.addEventListener('admin-install-ready', ready);
+    ready();
+    btn.addEventListener('click', function () {
+      var ev = window.__adminInstall;
+      if (ev) {
+        ev.prompt();
+        ev.userChoice.then(function () { window.__adminInstall = null; btn.classList.add('hidden'); }).catch(function () {});
+      } else if (ios) {
+        $('iosHelp').classList.remove('hidden');
+      }
+    });
+    $('iosHelpClose').addEventListener('click', function () { $('iosHelp').classList.add('hidden'); });
+    window.addEventListener('appinstalled', function () { btn.classList.add('hidden'); });
+    // service worker (isti kao u aplikaciji; admin stranicu i podatke NIKAD ne kešira)
+    if ('serviceWorker' in navigator && !PREVIEW) {
+      window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(function () {}); });
+    }
+  })();
 })();
 </script>
 </body>
