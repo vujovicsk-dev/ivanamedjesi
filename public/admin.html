@@ -443,21 +443,34 @@ input:focus,select:focus{outline:2px solid var(--green);outline-offset:1px}
     document.addEventListener('admin-install-ready', ready);
     ready();
     btn.addEventListener('click', function () {
-      var ev = window.__adminInstall;
-      if (ev) {
-        ev.prompt();
-        ev.userChoice.then(function () { window.__adminInstall = null; btn.classList.add('hidden'); }).catch(function () {});
-      } else {
+      var showHelp = function () {
+        btn.textContent = 'Instaliraj'; btn.disabled = false;
         $('helpIos').classList.toggle('hidden', !ios);
         $('helpAndroid').classList.toggle('hidden', ios);
         $('iosHelp').classList.remove('hidden');
-      }
+      };
+      var go = function (ev) {
+        try {
+          ev.prompt();
+          ev.userChoice.then(function (r) { window.__adminInstall = null; if (r && r.outcome === 'accepted') btn.classList.add('hidden'); }).catch(function () {});
+        } catch (e) { showHelp(); }
+      };
+      if (window.__adminInstall) { go(window.__adminInstall); return; }
+      if (ios) { showHelp(); return; }
+      // Android: pregledač ponekad ponudi instalaciju tek posle par sekundi – sačekaj do 4 s pa instaliraj odmah
+      btn.textContent = 'Sačekajte…'; btn.disabled = true;
+      var t0 = Date.now();
+      (function wait() {
+        if (window.__adminInstall) { btn.textContent = 'Instaliraj'; btn.disabled = false; go(window.__adminInstall); return; }
+        if (Date.now() - t0 > 4000) { showHelp(); return; }
+        setTimeout(wait, 150);
+      })();
     });
     $('iosHelpClose').addEventListener('click', function () { $('iosHelp').classList.add('hidden'); });
     window.addEventListener('appinstalled', function () { btn.classList.add('hidden'); });
     // service worker (isti kao u aplikaciji; admin stranicu i podatke NIKAD ne kešira)
     if ('serviceWorker' in navigator && !PREVIEW) {
-      window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(function () {}); });
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(function () {});
     }
   })();
 })();
