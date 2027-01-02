@@ -35,6 +35,8 @@ header.top img{width:42px;height:42px;border-radius:999px}
 header.top .t{flex:1;min-width:0}
 header.top .t b{display:block;font-family:'Playfair Display',serif;font-size:19px}
 header.top .t span{font-size:12px;color:var(--muted)}
+header.top .t b,header.top .t span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:420px){header.top .wrap{gap:6px}header.top img{width:34px;height:34px}header.top .t b{font-size:16px}header.top .btn{padding:0 10px;font-size:14px}header.top .icon-btn{width:40px;padding:0}}
 .btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
 .btn.primary{background:var(--bordo);border-color:var(--bordo);color:#fff}
 .btn.green{background:var(--green);border-color:var(--green);color:#fff}
@@ -128,7 +130,8 @@ input:focus,select:focus{outline:2px solid var(--green);outline-offset:1px}
   </div></header>
   <div class="wrap hidden" id="iosHelp" style="padding-top:0">
     <div class="card" style="padding:14px 16px;font-size:14px;line-height:1.5">
-      <b>Instalacija na iPhone:</b> u Safariju dodirnite dugme <b>Deli</b> (kvadrat sa strelicom nagore), pa <b>„Dodaj na početni ekran“</b> i <b>Dodaj</b>.
+      <span id="helpIos"><b>Instalacija na iPhone:</b> u Safariju dodirnite dugme <b>Deli</b> (kvadrat sa strelicom nagore), pa <b>„Dodaj na početni ekran“</b> i <b>Dodaj</b>.</span>
+      <span id="helpAndroid" class="hidden"><b>Instalacija na telefon:</b> u Chrome-u dodirnite <b>⋮</b> (tri tačke gore desno), pa <b>„Instaliraj aplikaciju“</b> ili <b>„Dodaj na početni ekran“</b> i potvrdite. U Samsung pregledaču: meni <b>☰</b> → <b>„Dodaj stranicu u“</b> → <b>„Početni ekran“</b>.</span>
       <button class="btn" id="iosHelpClose" style="margin-left:8px">U redu</button>
     </div>
   </div>
@@ -435,7 +438,8 @@ input:focus,select:focus{outline:2px solid var(--green);outline-offset:1px}
     var ios = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
     var btn = $('installBtn');
     if (!btn || standalone) return;
-    function ready() { if (window.__adminInstall || ios) btn.classList.remove('hidden'); }
+    // dugme se uvek prikazuje (dok admin nije instaliran); ako pregledač ne nudi automatsku instalaciju, prikaže se uputstvo
+    function ready() { btn.classList.remove('hidden'); }
     document.addEventListener('admin-install-ready', ready);
     ready();
     btn.addEventListener('click', function () {
@@ -443,7 +447,9 @@ input:focus,select:focus{outline:2px solid var(--green);outline-offset:1px}
       if (ev) {
         ev.prompt();
         ev.userChoice.then(function () { window.__adminInstall = null; btn.classList.add('hidden'); }).catch(function () {});
-      } else if (ios) {
+      } else {
+        $('helpIos').classList.toggle('hidden', !ios);
+        $('helpAndroid').classList.toggle('hidden', ios);
         $('iosHelp').classList.remove('hidden');
       }
     });
