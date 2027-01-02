@@ -21,6 +21,9 @@ bucket_name = "ivanamedjesi-photos"
 # Sajtovi kojima je dozvoljeno da pozivaju API (GitHub Pages). Više adresa odvojite zarezom.
 [vars]
 ALLOWED_ORIGINS = "https://vujovicsk-dev.github.io,https://ivanamedjesi.com,https://www.ivanamedjesi.com"
+# Javni ključ za obaveštenja na telefon (tajni par VAPID_PRIVATE_KEY se upisuje u Cloudflare kao Secret)
+VAPID_PUBLIC_KEY = "BL28AQJg-Umu7lijoZbBs5PT6fE0AGMndNM8TUxzCSDE6ZcnZqq739t-qrGq9ypefNi53P-E87zeI883G2HFqY4"
+VAPID_SUBJECT = "https://ivanamedjesi.com"
 
 [observability]
 enabled = true
@@ -28,3 +31,4 @@ enabled = true
 # Tajne se NE upisuju ovde. Postavljaju se u Cloudflare-u (Settings -> Variables and Secrets) ili komandama:
 #   npx wrangler secret put ADMIN_PASSWORD
 #   npx wrangler secret put SESSION_SECRET
+#   npx wrangler secret put VAPID_PRIVATE_KEY
